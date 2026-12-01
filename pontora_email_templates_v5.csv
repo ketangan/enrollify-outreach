@@ -505,32 +505,76 @@ Best,<br><br>
 </div>",I saw that families can come in to sign up.
 music__contact_form,music,contact_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. Once a parent fills out the form, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_contact_form&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I came across your lesson inquiry form
+
+{{specific_observation}} Once the form comes in, how do you help the family choose a class, book a trial, and pay?<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>",I was on your website and noticed that families interested in classes start by filling out a contact form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__email,music,email,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. When a parent emails you, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_email&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I saw that families email you to ask about lessons
+
+{{specific_observation}} Curious how much back-and-forth that turns into: finding a class with space, setting up a trial, then chasing registration and payment.<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_email&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>",I was on your website and noticed that families interested in classes are asked to email you to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__pdf_form,music,pdf_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. Once a family turns in the form, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_pdf_form&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I came across your downloadable lesson registration form
+
+{{specific_observation}} Curious how that works on your end. Does someone type each one into a spreadsheet and then follow up separately on class placement and payment?<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>","I was on your website and noticed that registration starts with a PDF form families print, fill out, and send back. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory."
 music__third_party_form,music,third_party_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. Once a family submits the form, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_third_party_form&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I came across your online lesson registration form
+
+{{specific_observation}} Can you see from the form which class a family wants and whether they've paid, or do you check those details somewhere else?<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>",I was on your website and noticed that families register for classes through an online form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__follow_up,music,follow_up,Re: From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -551,15 +595,37 @@ Best,<br><br>
 </div>",
 music__phone,music,phone,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. After a parent calls, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_phone&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I saw that families can call you about lessons
+
+{{specific_observation}} How do you keep track of which students are waiting for a trial and which ones are ready to join a class?<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>",I saw that families can call to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__in_person,music,in_person,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
-{{specific_observation}} and it reminded me of a project we built for South Bay Music Conservatory. We helped them with what happens between a family’s first inquiry and getting a student signed up for lessons.<br><br>
-I was curious how that works for you. When a family comes in, does someone on your team follow up to match them with a teacher and find a time?<br><br>
-I’m one of the co-founders of Pontora, {{based_in}}. If it’d be useful, I’d be happy to put together a sample sign-up page using a few of the lessons you offer. Would you like me to send one over?<br><br>
-Best,<br>Ketan Gandhi<br>Co-founder, <a href=""https://mypontora.com/?utm_source=outreach&amp;utm_medium=email&amp;utm_campaign=first_music_in_person&amp;utm_content={{lead_id}}"">Pontora</a>
-</div>",I saw that families can come in to register for lessons
+
+{{specific_observation}} How do you keep track of which students are waiting for a trial and which ones are ready to join a class?<br><br>
+
+I'm Ketan, one of the co-founders of Pontora, {{based_in}}. We built Pontora because most software for this is made for large organizations: expensive, complicated, and a lot to manage. It covers everything from first inquiry and trial class to class sign-ups, payments and student records. It's affordable, we set it up for you, and it's shaped around how your team already works. It's already running at schools in Southern California.<br><br>
+
+Two easy ways to see if it's a fit:<br><br>
+
+<b>1.</b> Reply <b>""yes""</b> and I'll build a free sample sign-up page using your actual classes. No call needed.<br><br>
+
+<b>2.</b> Prefer to look first? <a href=""https://mypontora.com/demo?utm_source=outreach&utm_medium=email&utm_campaign=first_music_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;font-weight:bold;"">Watch a 2-minute video</a> of a studio's week on Pontora.<br><br>
+
+Best,<br><br>
+<b>Ketan Gandhi</b><br>
+<span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
+<a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
+</div>",I saw that families can come in to sign up. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
