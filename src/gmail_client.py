@@ -755,10 +755,10 @@ def legacy_followup_original(thread_id: str, lead: dict):
     return attribution.get("template_key", ""), subject
 
 
-def find_sent_thread_id(message_id: str) -> str:
+def find_sent_thread(message_id: str) -> tuple[str, str]:
     """Find the Gmail thread id for a sent RFC 2822 Message-ID."""
     if not message_id:
-        return ""
+        return "", ""
 
     service = get_service()
     needle = message_id.strip().strip("<>")
@@ -774,10 +774,12 @@ def find_sent_thread_id(message_id: str) -> str:
             id=ids[0],
             format="metadata",
         ))
-        return str(resource.get("threadId", ""))
+        headers = resource.get("payload", {}).get("headers", [])
+        subject = next((h["value"] for h in headers if h["name"].lower() == "subject"), "")
+        return str(resource.get("threadId", "")), str(email.header.make_header(email.header.decode_header(subject)))
 
     logger.warning("Sent Gmail thread not found for message-id %s", message_id[:50])
-    return ""
+    return "", ""
 
 
 def extract_first_line(body: str) -> str:

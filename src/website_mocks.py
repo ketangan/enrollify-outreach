@@ -38,7 +38,7 @@ MOCK_TEMPLATE_ID = "website_mock_followup_addendum"
 
 DEFAULT_ADDENDUM_TEMPLATE = (
     "<p style=\"margin-top:18px;\"><strong>P.S.</strong> While looking at "
-    "{{school_name}}'s enrollment flow, I also mocked up a few quick examples "
+    "your enrollment flow, I also mocked up a few quick examples "
     "of how a cleaner, enrollment-ready website refresh could look. Totally "
     "optional, but it may be useful:</p>{{mock_links_html}}"
 )
