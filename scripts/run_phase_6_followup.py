@@ -285,7 +285,7 @@ def main():
             continue
 
         sent_message_id = lead.get("sent_message_id", "")
-        thread_id = gmail_client.find_sent_thread_id(sent_message_id)
+        thread_id, original_subject = gmail_client.find_sent_thread(sent_message_id)
         if not thread_id:
             logger.warning(
                 "  skipping — original sent message not found in Pontora Gmail Sent"
@@ -327,6 +327,8 @@ def main():
             failures.append({"school": _display_school_name(lead), "error": "render_failed"})
             continue
 
+        if original_subject:
+            rendered.subject = original_subject if original_subject.lower().startswith("re:") else "Re: " + original_subject
         logger.info("  -> %s", rendered.subject[:80])
 
         if audit_context is not None:

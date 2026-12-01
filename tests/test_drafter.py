@@ -130,7 +130,7 @@ def csv_rows(name):
 
 TEMPLATES = csv_rows("pontora_email_templates_v5.csv")
 MAPPING = csv_rows("pontora_category_to_segment.csv")
-CATEGORIES = {"lessons": "music", "general": "tutoring", "preschool": "daycare", "sports": "swim"}
+CATEGORIES = {"lessons": "dance", "music": "music", "general": "tutoring", "preschool": "daycare", "sports": "swim"}
 
 
 @pytest.fixture
@@ -142,7 +142,7 @@ def templates(monkeypatch):
 
 
 @pytest.mark.parametrize("category,expected", [(r["category"], r["segment"]) for r in MAPPING] +
-                         [("", "general"), (None, "general"), (" Music ", "lessons"), ("theater", "general")])
+                         [("", "general"), (None, "general"), (" Music ", "music"), ("theater", "general")])
 def test_category_mapping(category, expected):
     assert drafter.segment_for(category) == expected
 

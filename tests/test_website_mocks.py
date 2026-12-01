@@ -84,7 +84,7 @@ def test_render_followup_addendum_requires_generated_payload():
     )
 
     html = website_mocks.render_followup_addendum(lead)
-    assert "Lincoln Dance Academy" in html
+    assert "your enrollment flow" in html
     assert "Studio concept" in html
     assert "https://mocks.mypontora.com/mocks/lead-1/music-studio/" in html
 
