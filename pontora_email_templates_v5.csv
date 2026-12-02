@@ -16,7 +16,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families start by filling out a contact form to ask about tours and enrollment.
+</div>",I was looking at the website for {{school_name}} and noticed that families start by filling out a contact form to ask about tours and enrollment.
 preschool__email,preschool,email,A question about enrollment,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -34,7 +34,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families start enrollment by emailing the school directly.
+</div>",I was looking at the website for {{school_name}} and noticed that families start enrollment by emailing the school directly.
 preschool__pdf_form,preschool,pdf_form,A question about enrollment,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -52,7 +52,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>","I was on your website and noticed that enrollment starts with a PDF packet families download, fill out, and send back."
+</div>","I was looking at the website for {{school_name}} and noticed that enrollment starts with a PDF packet families download, fill out, and send back."
 preschool__third_party_form,preschool,third_party_form,A question about enrollment,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -70,11 +70,11 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families start enrollment through an online form.
+</div>",I was looking at the website for {{school_name}} and noticed that families start enrollment through an online form.
 preschool__follow_up,preschool,follow_up,Re: A question about enrollment,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
-Following up on my note about sign-ups. Here's the short version:<br><br>
+Following up on my note about sign-ups at {{school_name}}. Here's the short version:<br><br>
 
 <b>What it is:</b> one place for inquiries, tours, applications, enrollment and family records, set up for you.<br>
 <b>What it takes to try:</b> nothing up front. There's a 30-day free trial with no credit card, and we do the full setup.<br>
@@ -106,7 +106,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families interested in classes start by filling out a contact form.
+</div>",I was looking at the website for {{school_name}} and noticed that families interested in classes start by filling out a contact form.
 lessons__email,lessons,email,A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -124,7 +124,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families interested in classes are asked to email you to get started.
+</div>",I was looking at the website for {{school_name}} and noticed that families interested in classes are asked to email you to get started.
 lessons__pdf_form,lessons,pdf_form,A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -142,7 +142,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>","I was on your website and noticed that registration starts with a PDF form families print, fill out, and send back."
+</div>","I was looking at the website for {{school_name}} and noticed that registration starts with a PDF form families print, fill out, and send back."
 lessons__third_party_form,lessons,third_party_form,A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -160,11 +160,11 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families register for classes through an online form.
+</div>",I was looking at the website for {{school_name}} and noticed that families register for classes through an online form.
 lessons__follow_up,lessons,follow_up,Re: A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
-Following up on my note about sign-ups. Here's the short version:<br><br>
+Following up on my note about sign-ups at {{school_name}}. Here's the short version:<br><br>
 
 <b>What it is:</b> one place for inquiries, trial classes, bookings, payments and student records, set up for you.<br>
 <b>What it takes to try:</b> nothing up front. There's a 30-day free trial with no credit card, and we do the full setup.<br>
@@ -196,7 +196,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families interested in a trial class fill out a contact form to get started.
+</div>",I was looking at the website for {{school_name}} and noticed that families interested in a trial class fill out a contact form to get started.
 sports__email,sports,email,A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -214,7 +214,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families are asked to email you to set up a trial or sign up.
+</div>",I was looking at the website for {{school_name}} and noticed that families are asked to email you to set up a trial or sign up.
 sports__pdf_form,sports,pdf_form,A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -232,7 +232,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that sign-up starts with a PDF registration form families print and send back.
+</div>",I was looking at the website for {{school_name}} and noticed that sign-up starts with a PDF registration form families print and send back.
 sports__third_party_form,sports,third_party_form,A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -250,11 +250,11 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families sign up through an online form.
+</div>",I was looking at the website for {{school_name}} and noticed that families sign up through an online form.
 sports__follow_up,sports,follow_up,Re: A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
-Following up on my note about sign-ups. Here's the short version:<br><br>
+Following up on my note about sign-ups at {{school_name}}. Here's the short version:<br><br>
 
 <b>What it is:</b> one place for inquiries, trial classes, class capacity, payments and student records, set up for you.<br>
 <b>What it takes to try:</b> nothing up front. There's a 30-day free trial with no credit card, and we do the full setup.<br>
@@ -286,7 +286,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families get started by filling out a contact form.
+</div>",I was looking at the website for {{school_name}} and noticed that families get started by filling out a contact form.
 general__email,general,email,A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -304,7 +304,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families are asked to email you to get started.
+</div>",I was looking at the website for {{school_name}} and noticed that families are asked to email you to get started.
 general__pdf_form,general,pdf_form,A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -322,7 +322,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>","I was on your website and noticed that sign-up starts with a PDF form families download, fill out, and send back."
+</div>","I was looking at the website for {{school_name}} and noticed that sign-up starts with a PDF form families download, fill out, and send back."
 general__third_party_form,general,third_party_form,A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -340,11 +340,11 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families sign up through an online form.
+</div>",I was looking at the website for {{school_name}} and noticed that families sign up through an online form.
 general__follow_up,general,follow_up,Re: A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
-Following up on my note about sign-ups. Here's the short version:<br><br>
+Following up on my note about sign-ups at {{school_name}}. Here's the short version:<br><br>
 
 <b>What it is:</b> one place for inquiries, bookings or enrollment, payments and family records, set up for you.<br>
 <b>What it takes to try:</b> nothing up front. There's a 30-day free trial with no credit card, and we do the full setup.<br>
@@ -376,7 +376,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can call to get started.
+</div>",I saw that families can call {{school_name}} to get started.
 preschool__in_person,preschool,in_person,A question about enrollment,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -394,7 +394,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_preschool_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can come in to sign up.
+</div>",I saw that families can come to {{school_name}} to sign up.
 lessons__phone,lessons,phone,A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -412,7 +412,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can call to get started.
+</div>",I saw that families can call {{school_name}} to get started.
 lessons__in_person,lessons,in_person,A question about trial classes,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -430,7 +430,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_lessons_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can come in to sign up.
+</div>",I saw that families can come to {{school_name}} to sign up.
 sports__phone,sports,phone,A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -448,7 +448,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can call to get started.
+</div>",I saw that families can call {{school_name}} to get started.
 sports__in_person,sports,in_person,A question about class sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -466,7 +466,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_sports_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can come in to sign up.
+</div>",I saw that families can come to {{school_name}} to sign up.
 general__phone,general,phone,A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -484,7 +484,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can call to get started.
+</div>",I saw that families can call {{school_name}} to get started.
 general__in_person,general,in_person,A question about sign-ups,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -502,7 +502,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_general_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can come in to sign up.
+</div>",I saw that families can come to {{school_name}} to sign up.
 music__contact_form,music,contact_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -520,7 +520,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_contact_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families interested in classes start by filling out a contact form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
+</div>",I was looking at the website for {{school_name}} and noticed that families interested in classes start by filling out a contact form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__email,music,email,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -538,7 +538,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_email&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families interested in classes are asked to email you to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
+</div>",I was looking at the website for {{school_name}} and noticed that families interested in classes are asked to email you to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__pdf_form,music,pdf_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -556,7 +556,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_pdf_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>","I was on your website and noticed that registration starts with a PDF form families print, fill out, and send back. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory."
+</div>","I was looking at the website for {{school_name}} and noticed that registration starts with a PDF form families print, fill out, and send back. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory."
 music__third_party_form,music,third_party_form,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -574,11 +574,11 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_third_party_form&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I was on your website and noticed that families register for classes through an online form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
+</div>",I was looking at the website for {{school_name}} and noticed that families register for classes through an online form. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__follow_up,music,follow_up,Re: From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
-Following up on my note about sign-ups. Here's the short version:<br><br>
+Following up on my note about sign-ups at {{school_name}}. Here's the short version:<br><br>
 
 <b>What it is:</b> one place for inquiries, trial classes, bookings, payments and student records, set up for you.<br>
 <b>What it takes to try:</b> nothing up front. There's a 30-day free trial with no credit card, and we do the full setup.<br>
@@ -610,7 +610,7 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_phone&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can call to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
+</div>",I saw that families can call {{school_name}} to get started. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
 music__in_person,music,in_person,From lesson inquiry to first lesson,"<div style=""font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#0f1830;"">
 Hi {{owner_first_name}},<br><br>
 
@@ -628,4 +628,4 @@ Best,<br><br>
 <b>Ketan Gandhi</b><br>
 <span style=""color:#576176;"">Co-founder, Pontora · Los Angeles</span><br>
 <a href=""https://mypontora.com/?utm_source=outreach&utm_medium=email&utm_campaign=first_music_in_person&utm_content={{lead_id}}"" style=""color:#0b55c4;text-decoration:none;"">mypontora.com</a>
-</div>",I saw that families can come in to sign up. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.
+</div>",I saw that families can come to {{school_name}} to sign up. Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.

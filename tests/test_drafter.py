@@ -180,6 +180,8 @@ def test_template_verbatim_and_sent_attribution(row, local, templates):
         expected = expected.replace("{{" + field + "}}", value)
     assert rendered.template_id == key
     assert rendered.subject == row["subject"].replace("{{school_name}}", school)
+    assert school in rendered.html_body.split("<br><br>")[1]
+    assert rendered.html_body.count(school) == 1
     assert rendered.html_body == expected
     assert "{{" not in rendered.subject + rendered.html_body
     msg = gmail_client.build_message("test@example.org", rendered.subject, rendered.html_body)
