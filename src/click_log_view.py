@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import csv
+import re
+from pathlib import Path
+
 from gspread.utils import rowcol_to_a1
 
 from src import click_log, config
@@ -20,6 +24,9 @@ VIEW_HEADERS = [
     "tracking_kind",
     "user_agent",
     "referer",
+    "raw_lead_id",
+    "raw_utm_source",
+    "raw_utm_campaign",
 ]
 
 
@@ -88,11 +95,12 @@ def _lookup_or_raw_expr(
     lookup = _lookup_expr(target_header, leads_headers, archive_headers)
     raw_col = _header_index(raw_headers, raw_header)
     if raw_col:
+        fallback = 'IF(REGEXMATCH(TO_TEXT(raw),"^(Mozilla/|curl/|Googlebot/)"),"",raw)' if raw_header == "school_name" else "raw"
         raw_range = _range(click_log.CLICK_LOG_TAB, raw_col)
         return (
             f'MAP({lead_range},{raw_range},'
             f'LAMBDA(id,raw,LET(found,{lookup},'
-            f'IF(id="","",IF(LEFT(id,9)="campaign:","",IF(found<>"",found,raw))))))'
+            f'IF(id="","",IF(LEFT(id,9)="campaign:","",IF(found<>"",found,{fallback}))))))'
         )
     return (
         f'MAP({lead_range},LAMBDA(id,LET(found,{lookup},'
@@ -105,6 +113,19 @@ def _raw_or_blank_expr(raw_headers: list[str], header: str, lead_range: str) -> 
     if raw_col:
         return _range(click_log.CLICK_LOG_TAB, raw_col)
     return f'MAP({lead_range},LAMBDA(id,IF(id="","","")))'
+
+
+def _encoded_campaigns() -> dict[str, str]:
+    # Campaign labels cannot be decoded character by character: both "a" and
+    # "o" map to "b". Match complete known labels instead.
+    alphabet = "abcdefghijklmnopqrstuvwxyz"
+    substitution = "bcdefa" + alphabet[19:] + alphabet[:13]
+    encode = str.maketrans(alphabet, substitution)
+    path = Path(__file__).resolve().parents[1] / "pontora_email_templates_v5.csv"
+    with path.open(newline="") as stream:
+        labels = {label for row in csv.DictReader(stream)
+                  for label in re.findall(r"utm_campaign=([a-z_]+)", row["body"])}
+    return {label.translate(encode): label for label in sorted(labels)}
 
 
 def build_view_formula(
@@ -123,6 +144,17 @@ def build_view_formula(
         raise ValueError("Click_Log must include a lead_id header")
 
     lead_range = _range(click_log.CLICK_LOG_TAB, lead_col)
+    source_col = _header_index(click_log_headers, "utm_source")
+    normalized_ids = lead_range
+    if source_col:
+        source = _range(click_log.CLICK_LOG_TAB, source_col)
+        # Only the observed outreach signature and ZIP-hash format qualify.
+        normalized_ids = (
+            f'MAP({lead_range},{source},LAMBDA(val,src,IF(AND(src="bhgefbdu",'
+            'REGEXMATCH(TO_TEXT(val),"^[0-9]{5}-[0-9a-f]{6}$")),'
+            'JOIN("",MAP(SEQUENCE(12),LAMBDA(pos,MID("7890123456fabcde-",'
+            'FIND(MID(val,pos,1),"0123456789abcdef-"),1)))),val)))'
+        )
     expressions = []
     for header in VIEW_HEADERS:
         if header == "school_name":
@@ -131,7 +163,7 @@ def build_view_formula(
                     click_log_headers,
                     raw_header="school_name",
                     target_header="name",
-                    lead_range=lead_range,
+                    lead_range="ids",
                     leads_headers=leads_headers,
                     archive_headers=archive_headers,
                 )
@@ -142,18 +174,27 @@ def build_view_formula(
                     click_log_headers,
                     raw_header="website",
                     target_header="website",
-                    lead_range=lead_range,
+                    lead_range="ids",
                     leads_headers=leads_headers,
                     archive_headers=archive_headers,
                 )
             )
+        elif header == "lead_id":
+            expressions.append("ids")
+        elif header == "utm_source" and source_col:
+            expressions.append(f'MAP({source},LAMBDA(src,IF(src="bhgefbdu","outreach",src)))')
+        elif header == "utm_campaign" and source_col and _header_index(click_log_headers, header):
+            raw = _raw_or_blank_expr(click_log_headers, header, lead_range)
+            labels = _encoded_campaigns()
+            expressions.append(f'MAP({raw},{source},LAMBDA(val,src,IF(src="bhgefbdu",'
+                               f'XLOOKUP(val,{_literal_row(list(labels))},{_literal_row(list(labels.values()))},val),val)))')
         else:
-            expressions.append(_raw_or_blank_expr(click_log_headers, header, lead_range))
+            expressions.append(_raw_or_blank_expr(click_log_headers, header.removeprefix("raw_"), lead_range))
 
     table_expr = "{" + ",".join(expressions) + "}"
     return (
         f"=VSTACK("
         f"{_literal_row(VIEW_HEADERS)},"
-        f"IFERROR(SORT(FILTER({table_expr},{lead_range}<>\"\"),1,FALSE),{_blank_row(len(VIEW_HEADERS))})"
+        f"LET(ids,{normalized_ids},IFERROR(SORT(FILTER({table_expr},{lead_range}<>\"\"),1,FALSE),{_blank_row(len(VIEW_HEADERS))}))"
         f")"
     )
