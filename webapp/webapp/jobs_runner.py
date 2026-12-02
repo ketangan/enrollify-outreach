@@ -9,6 +9,7 @@ States: queued → running → done | failed
 
 from __future__ import annotations
 
+import fcntl
 import json
 import logging
 import os
@@ -18,6 +19,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
+from uuid import uuid4
 
 logger = logging.getLogger(__name__)
 
@@ -166,7 +168,7 @@ def get_job(job_id: str) -> dict | None:
 
 def _new_job_id(kind: str) -> str:
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
-    return f"{ts}-{kind}"
+    return f"{ts}-{kind}-{uuid4().hex[:8]}"
 
 
 def _run_subprocess(cmd: list[str], job_id: str, label: str) -> int:
@@ -223,7 +225,7 @@ def cancel_job(job_id: str) -> tuple[bool, str]:
         return False, str(e)
 
 
-def _run_job_thread(job_id: str, kind: str, params: dict) -> None:
+def _run_job(job_id: str, kind: str, params: dict) -> None:
     """Background worker — runs the subprocess(es), writes status updates."""
     try:
         _write_status(
@@ -284,8 +286,7 @@ def _run_job_thread(job_id: str, kind: str, params: dict) -> None:
 
 def cleanup_stale_jobs() -> int:
     """
-    Mark any 'queued' or 'running' jobs as 'failed' on startup.
-    These would be jobs whose thread died with a previous uvicorn process.
+    Mark unfinished records failed only when no worker holds their log lock.
     Returns count of jobs cleaned up.
     """
     count = 0
@@ -295,34 +296,42 @@ def cleanup_stale_jobs() -> int:
         except json.JSONDecodeError:
             continue
         if data.get("status") in ("queued", "running"):
-            data["status"] = "failed"
-            data["finished_at"] = datetime.now().isoformat()
-            data["error"] = "interrupted_by_restart (process exited while running)"
-            f.write_text(json.dumps(data, indent=2))
-            count += 1
+            with (JOBS_DIR / f"{f.stem}.log").open("a") as lock:
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    continue  # The detached worker still owns this job.
+                current = get_job(f.stem)
+                if current and current.get("status") in ("queued", "running"):
+                    _write_status(f.stem, status="failed", finished_at=datetime.now().isoformat(),
+                                  error="interrupted_by_restart (worker exited before completion)")
+                    count += 1
     if count:
         logger.info("Cleaned up %d stale running/queued jobs", count)
     return count
 
 
 def submit_job(kind: str, params: dict | None = None) -> str:
-    """Create a job record and spawn a background thread to run it."""
+    """Create a job record and launch a worker that survives web server reloads."""
     params = params or {}
     job_id = _new_job_id(kind)
-    _write_status(
-        job_id,
-        id=job_id,
-        kind=kind,
-        params=params,
-        status="queued",
-        queued_at=datetime.now().isoformat(),
-    )
-    t = threading.Thread(
-        target=_run_job_thread,
-        args=(job_id, kind, params),
-        daemon=True,
-    )
-    t.start()
+    # Acquire before publishing the queued record. The worker inherits the
+    # lock and releases it automatically on exit, including an abrupt exit.
+    with (JOBS_DIR / f"{job_id}.log").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        _write_status(job_id, id=job_id, kind=kind, params=params, status="queued",
+                      queued_at=datetime.now().isoformat())
+        try:
+            worker = subprocess.Popen(
+                [_python(), "-m", "webapp.webapp.jobs_runner", job_id],
+                cwd=PROJECT_ROOT, pass_fds=(lock.fileno(),), start_new_session=True,
+                stdin=subprocess.DEVNULL, stdout=lock, stderr=subprocess.STDOUT,
+            )
+        except OSError as exc:
+            _write_status(job_id, status="failed", finished_at=datetime.now().isoformat(), error=str(exc))
+            raise
+
+    threading.Thread(target=worker.wait, daemon=True).start()
     return job_id
 
 
@@ -338,3 +347,9 @@ def get_log(job_id: str, tail_lines: int = 200) -> str:
     if len(lines) > tail_lines:
         return "...(truncated)...\n" + "\n".join(lines[-tail_lines:])
     return text
+
+
+if __name__ == "__main__":
+    job = get_job(sys.argv[1])
+    if job and job["status"] == "queued":
+        _run_job(job["id"], job["kind"], job["params"])
