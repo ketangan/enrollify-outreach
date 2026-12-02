@@ -4,17 +4,47 @@ on:
   schedule:
     - cron: '7 4 * * 1-5'
       timezone: 'America/Los_Angeles'
-  workflow_dispatch:           # also allow manual trigger from GitHub UI
+  workflow_dispatch:
+    inputs:
+      probe:
+        description: Verify dispatch without creating drafts
+        type: boolean
+        default: false
+
+concurrency:
+  group: daily-pontora-outreach
+  cancel-in-progress: false
 
 jobs:
   schedule-date:
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     outputs:
-      open: ${{ steps.today.outputs.open }}
+      open: ${{ steps.history.outputs.open }}
     steps:
       - uses: actions/checkout@v4
       - id: today
         run: python3 scripts/outreach_calendar.py
+      - name: Check previous outreach jobs for this Pacific date
+        id: history
+        if: steps.today.outputs.open == 'true' && inputs.probe != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TZ: America/Los_Angeles
+        run: |
+          start=$(TZ=UTC date -d "@$(date -d 'today 00:00' +%s)" +%FT%TZ)
+          runs=$(gh api --method GET --paginate "repos/$GITHUB_REPOSITORY/actions/workflows/daily.yml/runs" -f "created=>=$start" --jq '.workflow_runs[].id')
+          for run in $runs; do
+            [[ "$run" == "$GITHUB_RUN_ID" ]] && continue
+            previous=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" --jq '[.jobs[] | select(.name == "run-daily" and .conclusion != "skipped")] | length')
+            if [[ "$previous" != "0" ]]; then
+              echo "Daily outreach already attempted in run $run" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "open=true" >> "$GITHUB_OUTPUT"
 
   run-daily:
     needs: schedule-date
