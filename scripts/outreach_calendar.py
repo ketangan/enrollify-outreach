@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 
 def closure(day: date) -> str:
+    if day == date(2026, 12, 2):
+        return "December 1 drafts held for sending on December 2"
     if day.weekday() >= 5:
         return "Weekend"
 
