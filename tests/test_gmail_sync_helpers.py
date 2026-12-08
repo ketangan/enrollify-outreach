@@ -363,7 +363,12 @@ def test_legacy_followup_requires_untouched_original_thread(monkeypatch):
     service.users().messages().get().execute.return_value = {"raw": gmail_client._encode_message(original)}
     monkeypatch.setattr(gmail_client, "get_service", lambda: service)
     lead = {"sent_message_id": "<original@example.org>", "best_email": "office@example.org"}
-    assert gmail_client.legacy_followup_original("thread", lead) == ("", "Original subject")
-    assert gmail_client.legacy_followup_original("thread", dict(lead, best_email="other@example.org")) is None
+    resource = {"threadId": "thread", "raw": gmail_client._encode_message(original)}
+    service.users().messages().get().execute.return_value = resource
+    monkeypatch.setattr(gmail_client, "_list_message_ids", lambda service, query: ["original"])
+    _, details = gmail_client.find_followup_original(dict(lead, best_email="stale@example.org"))
+    assert details.recipient == "office@example.org"
+    assert details.school == "your school"
+    assert details.greeting == "Hi there,"
     thread["messages"].append({"id": "reply", "labelIds": ["INBOX"]})
-    assert gmail_client.legacy_followup_original("thread", lead) is None
+    assert gmail_client.find_followup_original(lead) == ("thread", None)

@@ -383,7 +383,7 @@ def render_followup_addendum(
     if not links:
         return ""
 
-    school_name = clean_school_name(
+    school_name = lead.get("sent_school") or clean_school_name(
         _clean(lead.get("name")),
         city=_clean(lead.get("city")),
         state=_clean(lead.get("state")),

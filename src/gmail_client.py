@@ -727,59 +727,86 @@ def fetch_sent_email_body(message_id: str) -> str:
     return ""
 
 
-def legacy_followup_original(thread_id: str, lead: dict):
-    """Only reuse an untouched sent thread addressed to this lead."""
-    service = get_service()
-    thread = _execute_with_retry(service.users().threads().get(
-        userId="me", id=thread_id, format="minimal",
-    ))
-    messages = thread.get("messages", [])
-    if len(messages) != 1 or "SENT" not in messages[0].get("labelIds", []):
-        return None
-    resource = _execute_with_retry(service.users().messages().get(
-        userId="me", id=messages[0]["id"], format="raw",
-    ))
-    original = _message_from_gmail_resource(resource)
-    if not original or original.get("Message-ID", "").strip("<> ") != lead["sent_message_id"].strip("<> "):
+@dataclass(frozen=True)
+class FollowupOriginal:
+    recipient: str
+    subject: str
+    greeting: str
+    school: str
+    template_key: str
+
+
+def _sent_opening(message):
+    """Prefer the visible HTML copy. Gmail can leave an older plain alternative."""
+    parts = list(message.walk())
+    for mime in ("text/html", "text/plain"):
+        for part in parts:
+            if part.get_content_type() != mime or part.get_filename():
+                continue
+            payload = part.get_payload(decode=True)
+            if not payload:
+                continue
+            text = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
+            if mime == "text/html":
+                soup = BeautifulSoup(text, "html.parser")
+                for tag in soup.select("blockquote, .gmail_quote, style, script"):
+                    tag.decompose()
+                for tag in soup.select("br"):
+                    tag.replace_with("\n")
+                for tag in soup.select("p, div"):
+                    tag.append("\n")
+                text = soup.get_text()
+            lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+            if lines:
+                return lines
+    return []
+
+
+def sent_followup_details(original, lead):
+    if original.get("Message-ID", "").strip("<> ") != lead["sent_message_id"].strip("<> "):
         return None
     recipients = email.utils.getaddresses(original.get_all("To", []))
-    if [addr.lower() for _, addr in recipients] != [lead["best_email"].strip().lower()]:
+    if len(recipients) != 1 or not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+", recipients[0][1]):
         return None
     attribution = _sent_attribution(original)
     if attribution and (attribution.get("lead_id") != lead.get("id")
                         or not drafter.saved_segment(attribution.get("template_key"))):
         return None
-    subject = str(email.header.make_header(email.header.decode_header(original.get("Subject", ""))))
-    if not subject.strip():
+    subject = str(email.header.make_header(email.header.decode_header(original.get("Subject", "")))).strip()
+    if not subject:
         return None
-    return attribution.get("template_key", ""), subject
+    lines = _sent_opening(original)
+    opening = " ".join(lines[:4])
+    greeting = re.match(r"^(?:Hi|Hello|Hey|Dear|Good morning|Good afternoon)\b[^,!?]{0,100}[,!](?=\s|$)", lines[0] if lines else "", re.I)
+    salutation = greeting[0] if greeting else "Hi there,"
+    if not greeting and lines and re.fullmatch(r"(?:Hi|Hello|Hey|Dear)\b[^!?,]{0,80}", lines[0], re.I):
+        salutation = lines[0] + ","
+    old_subject = re.fullmatch(r"(?:Enrollment at|Trial classes at|Sign-ups at|Question about) (.{1,180})", subject, re.I)
+    school = old_subject[1] if old_subject else "your school"
+    for pattern in (r"I was on (.+?)[’']s website and noticed", r"website for (.+?) and noticed", r"families can call (.+?) to get started",
+                    r"families can come to (.+?) to sign up"):
+        match = re.search(pattern, opening, re.I)
+        if match and len(match[1]) <= 180:
+            school = match[1]
+            break
+    return FollowupOriginal(recipients[0][1], subject, salutation, school, attribution.get("template_key", ""))
 
 
-def find_sent_thread(message_id: str) -> tuple[str, str]:
-    """Find the Gmail thread id for a sent RFC 2822 Message-ID."""
-    if not message_id:
-        return "", ""
-
+def find_followup_original(lead):
+    """Locate the exact sent message and avoid drafting in an already active thread."""
     service = get_service()
-    needle = message_id.strip().strip("<>")
-    for query in (
-        f"in:sent rfc822msgid:{needle}",
-        f"in:anywhere rfc822msgid:{needle}",
-    ):
-        ids = _list_message_ids(service, query)
-        if not ids:
-            continue
-        resource = _execute_with_retry(service.users().messages().get(
-            userId="me",
-            id=ids[0],
-            format="metadata",
-        ))
-        headers = resource.get("payload", {}).get("headers", [])
-        subject = next((h["value"] for h in headers if h["name"].lower() == "subject"), "")
-        return str(resource.get("threadId", "")), str(email.header.make_header(email.header.decode_header(subject)))
-
-    logger.warning("Sent Gmail thread not found for message-id %s", message_id[:50])
-    return "", ""
+    needle = lead["sent_message_id"].strip("<> ")
+    ids = _list_message_ids(service, f"in:sent rfc822msgid:{needle}")
+    if not ids:
+        return "", None
+    resource = _execute_with_retry(service.users().messages().get(userId="me", id=ids[0], format="raw"))
+    thread_id = resource["threadId"]
+    thread = _execute_with_retry(service.users().threads().get(userId="me", id=thread_id, format="minimal"))
+    messages = thread.get("messages", [])
+    if len(messages) != 1 or messages[0]["id"] != ids[0] or "SENT" not in messages[0].get("labelIds", []):
+        return thread_id, None
+    msg = _message_from_gmail_resource(resource)
+    return thread_id, sent_followup_details(msg, lead) if msg else None
 
 
 def extract_first_line(body: str) -> str:

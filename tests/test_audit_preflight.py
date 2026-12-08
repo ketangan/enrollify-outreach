@@ -343,7 +343,7 @@ def test_followup_dry_run_skips_missing_gmail_original_without_rendering(monkeyp
     monkeypatch.setattr(sys, "argv", ["run_phase_6_followup.py", "--dry-run", "--limit", "1"])
     monkeypatch.setattr(run_followup.config, "validate", lambda: None)
     monkeypatch.setattr(run_followup.sheets, "get_tab", lambda name: FakeWorksheet())
-    monkeypatch.setattr(run_followup.gmail_client, "find_sent_thread", lambda message_id: ("", ""))
+    monkeypatch.setattr(run_followup.gmail_client, "find_followup_original", lambda lead: ("", None))
 
     def render_should_not_run(*args, **kwargs):
         raise AssertionError("missing Gmail original should skip before rendering")
@@ -396,7 +396,7 @@ def test_followup_real_run_marks_missing_gmail_original_as_skipped(monkeypatch):
     monkeypatch.setattr(run_followup.audit_drafts, "build_audit_context", lambda: _context())
     monkeypatch.setattr(run_followup.audit_drafts, "fetch_drafts", lambda: [])
     monkeypatch.setattr(run_followup.sheets, "get_tab", lambda name: FakeWorksheet())
-    monkeypatch.setattr(run_followup.gmail_client, "find_sent_thread", lambda message_id: ("", ""))
+    monkeypatch.setattr(run_followup.gmail_client, "find_followup_original", lambda lead: ("", None))
     monkeypatch.setattr(run_followup.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(
         run_followup,

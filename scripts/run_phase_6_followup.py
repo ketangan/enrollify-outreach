@@ -52,6 +52,8 @@ FOLLOWUP_LEGACY_SKIP_ACTION = "phase6_followup_skipped_missing_gmail_original"
 
 
 def _display_school_name(lead: dict) -> str:
+    if lead.get("sent_school") and lead["sent_school"] != "your school":
+        return lead["sent_school"]
     raw_name = str(lead.get("name", "")).strip()
     return clean_school_name(
         raw_name,
@@ -284,8 +286,7 @@ def main():
                             "reason": hold})
             continue
 
-        sent_message_id = lead.get("sent_message_id", "")
-        thread_id, original_subject = gmail_client.find_sent_thread(sent_message_id)
+        thread_id, original = gmail_client.find_followup_original(lead)
         if not thread_id:
             logger.warning(
                 "  skipping — original sent message not found in Pontora Gmail Sent"
@@ -309,24 +310,20 @@ def main():
             })
             continue
 
-        if drafter.saved_segment(lead.get("template_key")):
-            rendered = drafter.render_follow_up(lead)
-        else:
-            original = gmail_client.legacy_followup_original(thread_id, lead)
-            if not original:
-                skipped.append({"school": _display_school_name(lead), "email": lead.get("best_email", ""),
-                                "reason": "thread changed or original recipient could not be verified"})
-                continue
-            recovered_key, subject = original
-            segment = drafter.saved_segment(recovered_key) or "general"
-            rendered = drafter.render_segment_follow_up(lead, segment)
-            if rendered:
-                rendered.subject = "Re: " + subject
+        if not original:
+            skipped.append({"school": _display_school_name(lead), "email": lead.get("best_email", ""),
+                            "reason": "thread changed or original recipient could not be verified"})
+            continue
+        lead = dict(lead, best_email=original.recipient, sent_school=original.school,
+                    sent_greeting=original.greeting)
+        segment = drafter.saved_segment(original.template_key or lead.get("template_key")) or "general"
+        rendered = drafter.render_segment_follow_up(lead, segment)
 
         if rendered is None:
             failures.append({"school": _display_school_name(lead), "error": "render_failed"})
             continue
 
+        original_subject = original.subject
         if original_subject:
             rendered.subject = original_subject if original_subject.lower().startswith("re:") else "Re: " + original_subject
         logger.info("  -> %s", rendered.subject[:80])
