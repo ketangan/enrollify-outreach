@@ -261,3 +261,25 @@ def test_followup_waits_for_mock_decision_and_inclusion(templates):
                 website_mock_payload=[{"url": "https://mocks.mypontora.com/mocks/a/demo/"}])
     templates["sports__follow_up"]["body"] = "An email with no mock link."
     assert drafter.render_follow_up(lead) is None
+
+
+def test_followup_uses_edited_sent_html_and_envelope(templates):
+    from email.message import EmailMessage
+
+    lead = dict(id="sample", sent_message_id="<original@example.org>", name="Wrong School",
+                owner_name="Wrong Owner", best_email="wrong@example.org", template_key="music__email")
+    message = EmailMessage()
+    message["Message-ID"] = lead["sent_message_id"]
+    message["Subject"] = "From lesson inquiry to first lesson"
+    message["To"] = "Director <correct@example.org>"
+    message.set_content("Hi Wrong,")
+    message.add_alternative("<div>Hi <b>Dr. Lee &amp; team</b>,</div><div>I was looking at the website "
+                            "for Keys &amp; Strings and noticed that families email you.</div>", subtype="html")
+    original = gmail_client.sent_followup_details(message, lead)
+    assert original.recipient == "correct@example.org"
+    rendered = drafter.render_follow_up(dict(lead, sent_school=original.school, sent_greeting=original.greeting))
+    assert "Hi Dr. Lee &amp; team," in rendered.html_body
+    assert "at Keys &amp; Strings." in rendered.html_body
+    assert "Wrong" not in rendered.html_body
+    message.replace_header("To", "first@example.org, second@example.org")
+    assert gmail_client.sent_followup_details(message, lead) is None

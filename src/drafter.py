@@ -360,7 +360,7 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
     if not tpl:
         logger.warning("Skipping lead %r: missing template %s", lead_id, key)
         return None
-    school = clean_school_name(
+    school = lead.get("sent_school") or clean_school_name(
         str(lead.get("name") or "").strip(), city=lead.get("city") or "", state=lead.get("state") or ""
     )
     for field, value in (("lead_id", lead_id), ("school_name", school),
@@ -392,7 +392,11 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
         addendum = templates.get(website_mocks.MOCK_TEMPLATE_ID, {}).get("body", "")
         body_ctx["website_mock_addendum"] = website_mocks.render_followup_addendum(lead, addendum)
     subject = _render(tpl["subject"], ctx)
-    body = _render(tpl["body"], body_ctx)
+    body_template = tpl["body"]
+    if follow_up and lead.get("sent_greeting"):
+        body_template = body_template.replace("Hi {{owner_first_name}},", "{{sent_greeting}}", 1)
+        body_ctx["sent_greeting"] = html.escape(lead["sent_greeting"])
+    body = _render(body_template, body_ctx)
     combined = subject + "\n" + body
     if "{{" in combined or "}}" in combined:
         logger.warning("Skipping lead %r (%s): unresolved field(s) %s", lead_id, key,
