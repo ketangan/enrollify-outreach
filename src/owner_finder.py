@@ -146,6 +146,7 @@ class OwnerResult:
     best_email: str = ""
     email_confidence: str = "unverified"  # high / medium / low / unverified
     reason: str = ""
+    email_source_url: str = ""
     pages_fetched: int = 0
     used_llm: bool = False
     all_emails_found: list[str] = field(default_factory=list)
@@ -879,6 +880,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
                     owner_name=s2.owner_name,
                     owner_title=s2.owner_title,
                     owner_source_url=s2.owner_source_url,
+                    email_source_url=s2.email_source_url,
                     best_email=s2.best_email,
                     email_confidence=s2.email_confidence,
                     reason=f"stage2_fetch_failed:{s2.reason}",
@@ -905,7 +907,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
     all_emails = []
     for p in pages:
         all_emails.extend(_extract_emails(p.text))
-        all_emails.extend(_extract_emails(p.raw_html_snippet))
+        all_emails.extend(_extract_emails(p.contact_text))
         # mailto: links sometimes only exist in href, not visible text
         for link in p.outbound_links:
             href = link.get("href", "")
@@ -945,6 +947,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
                     owner_name=s2.owner_name,
                     owner_title=s2.owner_title,
                     owner_source_url=s2.owner_source_url,
+                    email_source_url=s2.email_source_url,
                     best_email=s2.best_email,
                     email_confidence=s2.email_confidence,
                     reason=f"stage2_no_content:{s2.reason}",
@@ -1012,6 +1015,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
                     owner_name=s2.owner_name,
                     owner_title=s2.owner_title,
                     owner_source_url=s2.owner_source_url,
+                    email_source_url=s2.email_source_url,
                     best_email=fallback_email,
                     email_confidence=fallback_confidence,
                     reason=(
@@ -1096,6 +1100,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
         owner_name=owner_name,
         owner_title=owner_title,
         owner_source_url=source_url,
+        email_source_url=next((p.url for p in pages if best_email in _extract_emails(p.contact_text + " " + p.text)), ""),
         best_email=best_email,
         email_confidence=confidence,
         reason=reason,
@@ -1135,6 +1140,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
                 owner_name=stage1.owner_name,
                 owner_title=stage1.owner_title,
                 owner_source_url=stage1.owner_source_url,
+                email_source_url=s2_email.email_source_url,
                 best_email=s2_email.best_email,
                 email_confidence=s2_email.email_confidence,
                 reason=merged_reason,
@@ -1177,6 +1183,7 @@ def find_owner(website: str, client: Anthropic, *, name: str = "", category: str
                 owner_name=s2.owner_name,
                 owner_title=s2.owner_title,
                 owner_source_url=s2.owner_source_url or stage1.owner_source_url,
+                email_source_url=s2.email_source_url,
                 best_email=merged_email,
                 email_confidence=merged_confidence,
                 reason=merged_reason,

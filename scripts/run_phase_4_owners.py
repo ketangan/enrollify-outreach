@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from anthropic import Anthropic
 from gspread.utils import rowcol_to_a1
 
-from src import config, sheets, owner_finder
+from src import config, sheets, owner_finder, contact_evidence
 
 logging.basicConfig(
     level=logging.INFO,
@@ -115,6 +115,18 @@ def main():
                 email_confidence="unverified",
                 reason=f"exception:{type(e).__name__}",
             )
+
+        address, proof = contact_evidence.confirm(
+            lead, result.best_email, result.email_source_url or result.owner_source_url, allow_replacement=True,
+        )
+        if address:
+            if address != result.best_email:
+                result.email_confidence = "medium"
+            result.reason = f"email_source={proof}\n{result.reason}"
+        else:
+            result.reason = f"email_unverified:{result.best_email} | {result.reason}"
+            result.email_confidence = "low"
+        result.best_email = address
 
         confidence_counts[result.email_confidence] += 1
 
