@@ -119,12 +119,15 @@ def main():
         address, proof = contact_evidence.confirm(
             lead, result.best_email, result.email_source_url or result.owner_source_url, allow_replacement=True,
         )
+        review = ""
+        if not address:
+            address, proof, review = contact_evidence.discover(lead, anthropic_client)
         if address:
             if address != result.best_email:
                 result.email_confidence = "medium"
             result.reason = f"email_source={proof}\n{result.reason}"
         else:
-            result.reason = f"email_unverified:{result.best_email} | {result.reason}"
+            result.reason = "\n".join(filter(None, [review, f"email_unverified:{result.best_email} | {result.reason}"]))
             result.email_confidence = "low"
         result.best_email = address
 
@@ -168,7 +171,7 @@ def main():
                 {"range": rowcol_to_a1(lead["row_idx"], col["email_confidence"] + 1),
                  "values": [[result.email_confidence]]},
                 {"range": rowcol_to_a1(lead["row_idx"], col["notes"] + 1),
-                 "values": [[result.reason[:500]]]},
+                 "values": [[result.reason[:4000]]]},
                 {"range": rowcol_to_a1(lead["row_idx"], col["last_action"] + 1),
                  "values": [["phase4_owner_found"]]},
             ]

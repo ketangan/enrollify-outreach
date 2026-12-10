@@ -354,6 +354,7 @@ def _run_web_search(
     client: Anthropic,
     max_retries: int = 3,
     tool: dict | None = None,
+    collect_sources: set[str] | None = None,
 ) -> dict | None:
     """Single web-search-enabled call. Retries on overload/transient errors.
 
@@ -418,6 +419,10 @@ def _run_web_search(
     for block in response.content:
         if getattr(block, "type", None) == "text":
             text_parts.append(block.text)
+        elif collect_sources is not None and getattr(block, "type", "") == "web_search_tool_result":
+            for hit in block.content if isinstance(block.content, list) else []:
+                if getattr(hit, "url", ""):
+                    collect_sources.add(hit.url)
     raw = "\n".join(text_parts).strip()
     return _extract_json(raw)
 
