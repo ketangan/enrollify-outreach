@@ -40,6 +40,7 @@ from gspread.utils import rowcol_to_a1
 from scripts import audit_drafts
 from src import (
     brand_guard,
+    contact_evidence,
     classifier,
     config,
     dedupe_within_leads,
@@ -548,6 +549,16 @@ def main():
                 "school": _display_school_name(lead),
                 "error": "no email address on lead (should not happen at this stage)",
             })
+            continue
+
+        if not contact_evidence.confirm(lead, to_email, contact_evidence.saved_source(lead))[0]:
+            reason = "Recipient could not be confirmed on the school website"
+            failures.append({"school": _display_school_name(lead), "error": reason})
+            if not args.dry_run:
+                leads_ws.batch_update([
+                    {"range": rowcol_to_a1(lead["_row_idx"], col["status"] + 1), "values": [["needs_owner_review"]]},
+                    {"range": rowcol_to_a1(lead["_row_idx"], col["last_action"] + 1), "values": [["phase5_unverified_email"]]},
+                ], value_input_option="RAW")
             continue
 
         rendered = drafter.render_email(lead)

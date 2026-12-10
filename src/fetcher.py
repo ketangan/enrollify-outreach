@@ -178,6 +178,7 @@ class FetchedPage:
     error: str = ""
     website_names: list[str] = field(default_factory=list)
     form_fields: list[list[str]] = field(default_factory=list)
+    contact_text: str = ""
 
 
 def _clean_url(url: str) -> str:
@@ -307,6 +308,10 @@ def fetch(url: str) -> FetchedPage:
     if canva_text:
         text = f"{text} {_normalize_visible_text(canva_text)}".strip()
     text = re.sub(r"\s+", " ", text)
+    # Keep complete email tokens from the footer and all mailto links even
+    # when the classification text or navigation list is truncated.
+    mail_links = [a["href"][7:].split("?")[0] for a in soup.select('a[href^="mailto:" i]')]
+    contact_text = " ".join(re.findall(r"[^\s<>]+@[^\s<>]+", text) + mail_links + cf_emails)
     if len(text) > MAX_TEXT_PER_PAGE:
         text = text[:MAX_TEXT_PER_PAGE]
 
@@ -326,6 +331,7 @@ def fetch(url: str) -> FetchedPage:
         raw_html_snippet=raw_snippet,
         website_names=website_names,
         form_fields=form_fields,
+        contact_text=contact_text,
     )
 
 

@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gspread.utils import rowcol_to_a1
 
 from scripts import audit_drafts
-from src import config, sheets, drafter, gmail_client, brand_guard, website_mocks
+from src import contact_evidence, config, sheets, drafter, gmail_client, brand_guard, website_mocks
 from src.name_cleaner import clean_school_name
 
 logging.basicConfig(
@@ -313,6 +313,12 @@ def main():
         if not original:
             skipped.append({"school": _display_school_name(lead), "email": lead.get("best_email", ""),
                             "reason": "thread changed or original recipient could not be verified"})
+            continue
+        if len(original.recipient.partition("@")[0]) == 1 and not contact_evidence.confirm(
+            lead, original.recipient, contact_evidence.saved_source(lead)
+        )[0]:
+            skipped.append({"school": _display_school_name(lead), "email": original.recipient,
+                            "reason": "unverified one-character recipient on the original send"})
             continue
         lead = dict(lead, best_email=original.recipient, sent_school=original.school,
                     sent_greeting=original.greeting)
