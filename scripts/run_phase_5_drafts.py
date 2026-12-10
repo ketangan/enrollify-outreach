@@ -555,8 +555,10 @@ def main():
             reason = "Recipient could not be confirmed on the school website"
             failures.append({"school": _display_school_name(lead), "error": reason})
             if not args.dry_run:
+                # Older ready leads have never had a contact-evidence lookup.
+                status = "needs_owner_review" if "email_source=" in str(lead.get("notes", "")) else "ready_for_owner_lookup"
                 leads_ws.batch_update([
-                    {"range": rowcol_to_a1(lead["_row_idx"], col["status"] + 1), "values": [["needs_owner_review"]]},
+                    {"range": rowcol_to_a1(lead["_row_idx"], col["status"] + 1), "values": [[status]]},
                     {"range": rowcol_to_a1(lead["_row_idx"], col["last_action"] + 1), "values": [["phase5_unverified_email"]]},
                 ], value_input_option="RAW")
             continue

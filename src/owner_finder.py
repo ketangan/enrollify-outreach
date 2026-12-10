@@ -855,7 +855,12 @@ Return ONLY the JSON object. No markdown, no prose."""
 def find_owner(website: str, client: Anthropic, *, name: str = "", category: str = "", city: str = "", state: str = "") -> OwnerResult:    
     """Full pipeline: fetch pages, extract emails, LLM-pick owner + email."""
     
-    home = fetcher.fetch(website)
+    website = website or ""
+    profile_host = (urlparse(website if "://" in website else "https://" + website).hostname or "").lower()
+    if profile_host == "facebook.com" or profile_host.endswith(".facebook.com"):
+        home = fetcher.FetchedPage(website, 0, error="social_profile_search_only")
+    else:
+        home = fetcher.fetch(website)
     if home.error:
         # Stage 1 fetch failed — try Stage 2 web search if we have a school name
         if name:

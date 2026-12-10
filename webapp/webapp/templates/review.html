@@ -72,7 +72,7 @@
     {% endif %}
 
     {% if lead.get("notes") %}
-      <p class="lead-notes"><strong>Notes:</strong> {{ lead.get("notes", "")[:300] }}</p>
+      <p class="lead-notes"><strong>Notes:</strong> {{ lead.get("notes", "") | urlize(target="_blank", rel="noopener noreferrer") }}</p>
     {% endif %}
 
     {% with row=lead %}{% include "website_review_note.html" %}{% endwith %}

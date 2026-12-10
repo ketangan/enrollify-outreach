@@ -2,7 +2,7 @@
 import re
 from urllib.parse import unquote, urlsplit
 
-from src import fetcher, owner_finder
+from src import fetcher, owner_finder, owner_web_search
 
 _EMAIL = re.compile(r"[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 _SHARED = {"facebook.com", "instagram.com", "yelp.com", "linkedin.com", "sites.google.com", "linktr.ee"}
@@ -36,7 +36,7 @@ def confirm(lead, candidate, source="", *, allow_replacement=False):
     if "://" not in website:
         website = "https://" + website
     host = _host(website)
-    if not host or host in _SHARED:
+    if not host or any(host == domain or host.endswith("." + domain) for domain in _SHARED):
         return "", ""
     candidate = candidate.strip().lower()
     path = urlsplit(website).path.rstrip("/")
@@ -70,3 +70,48 @@ def confirm(lead, candidate, source="", *, allow_replacement=False):
     if allow_replacement and len(options) == 1:
         return next(iter(options.items()))
     return "", ""
+
+def discover(lead, client):
+    """Try the school index, then Facebook's public search listings. Return live proof or review notes."""
+    website = str(lead.get("website") or "")
+    host = _host(website if "://" in website else "https://" + website)
+    school_site = host and not any(host == d or host.endswith("." + d) for d in _SHARED)
+    targets = ([host] if school_site else []) + ["facebook.com"]
+    review = []
+    for domain in targets:
+        sources = set()
+        prompt = (
+            f"Search site:{domain} for {lead.get('name', '')} in {lead.get('city', '')}, "
+            f"{lead.get('state', '')}. Find the public contact email for this specific campus. "
+            "Use indexed search results only. For Facebook use the school's own business Page, "
+            "excluding groups, community posts and personal profiles. Check the name and location. "
+            "Exclude recruiting or unrelated contacts. Return one JSON object with keys email and "
+            "source_url (exact search result URL). Copy only a complete published address. "
+            "If only a matching campus contact page is found, return its URL with empty email."
+        )
+        answer = owner_web_search._run_web_search(
+            prompt, client, tool={**owner_web_search.WEB_SEARCH_TOOL, "allowed_domains": [domain]},
+            collect_sources=sources,
+        )
+        if not isinstance(answer, dict):
+            continue
+        url = str(answer.get("source_url") or "").strip()
+        address = str(answer.get("email") or "").strip().lower()
+        if url not in sources or not url.startswith(("https://", "http://")):
+            continue
+        hostname = _host(url)
+        if hostname != domain and not hostname.endswith("." + domain):
+            continue
+        if not _EMAIL.fullmatch(address) or owner_finder.EMAIL_BLOCKLIST_RE.search(address):
+            address = ""
+        if domain == "facebook.com":
+            path = urlsplit(url).path.lower().strip("/")
+            if not path or path.split("/")[0] in {"groups", "events", "login", "share", "sharer", "watch"}:
+                continue
+        else:
+            verified, proof = confirm(lead, address, url, allow_replacement=True)
+            if verified:
+                return verified, proof, ""
+        label = "Facebook Page" if domain == "facebook.com" else "School website"
+        review.append(f"{label} (manual review): {address or 'Check contact page'} {url}")
+    return "", "", "\n".join(review)
