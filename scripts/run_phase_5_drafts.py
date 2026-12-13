@@ -30,7 +30,8 @@ import argparse
 import logging
 import sys
 import time
-from datetime import datetime
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -387,6 +388,9 @@ def main():
         _collect_all_leads(col, all_rows)
     )
     cap = args.limit if args.limit is not None else config.DEFAULT_DAILY_EMAIL_CAP
+    today = datetime.now(ZoneInfo("America/Los_Angeles")).date()
+    if date(2026, 12, 12) <= today <= date(2027, 1, 3):
+        cap = min(cap, 10)
 
     # ── Pre-flight: reroute leads with invalid enrollment_method ───────
     # Catches the bug where a lead lands in ready_to_send with a corrupted
