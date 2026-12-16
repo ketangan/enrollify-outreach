@@ -483,12 +483,10 @@ def main():
             leads_ws.batch_update(updates, value_input_option="USER_ENTERED")
             time.sleep(SHEET_WRITE_THROTTLE_SEC)
 
-    batch = eligible[:cap]
+    logger.info("Found %d ready_to_send leads (%d eligible after reroute). Target: up to %d drafts.",
+                len(ready), len(eligible), cap)
 
-    logger.info("Found %d ready_to_send leads (%d eligible after reroute). Processing %d (cap=%d).",
-                len(ready), len(eligible), len(batch), cap)
-
-    if not batch:
+    if not eligible or cap <= 0:
         logger.info("Nothing to do.")
         # Still send a pipeline status summary so Ketan sees the state.
         if not args.dry_run and not args.no_summary:
@@ -518,8 +516,11 @@ def main():
     drafts_summary = []
     failures = []
 
-    for idx, lead in enumerate(batch, start=1):
-        logger.info("[%d/%d] %s", idx, len(batch), lead.get("name", "")[:60])
+    for idx, lead in enumerate(eligible, start=1):
+        # A rejected candidate does not consume a draft slot.
+        if len(drafts_summary) >= cap:
+            break
+        logger.info("[%d/%d] %s", idx, len(eligible), lead.get("name", "")[:60])
 
         quality_block = _draft_quality_block(lead, inspect_site=True)
         if quality_block:
@@ -557,6 +558,7 @@ def main():
 
         if not contact_evidence.confirm(lead, to_email, contact_evidence.saved_source(lead))[0]:
             reason = "Recipient could not be confirmed on the school website"
+            logger.warning("  skipping — %s", reason)
             failures.append({"school": _display_school_name(lead), "error": reason})
             if not args.dry_run:
                 # Older ready leads have never had a contact-evidence lookup.
