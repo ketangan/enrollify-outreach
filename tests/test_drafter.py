@@ -283,3 +283,30 @@ def test_followup_uses_edited_sent_html_and_envelope(templates):
     assert "Wrong" not in rendered.html_body
     message.replace_header("To", "first@example.org, second@example.org")
     assert gmail_client.sent_followup_details(message, lead) is None
+
+
+def test_apple_mail_followup_preserves_visible_greeting(templates):
+    from email.message import EmailMessage
+
+    lead = dict(id="tiny", sent_message_id="<tiny@example.org>", template_key="preschool__email",
+                owner_name="Wrong", name="Wrong")
+    message = EmailMessage()
+    message["Message-ID"] = lead["sent_message_id"]
+    message["Subject"] = "A question about enrollment"
+    message["To"] = "daycare@example.org"
+    message.set_content("Hi there,")
+    message.add_alternative(
+        '<div dir="ltr">\ufeff<div>\r\nHi Michelle,<br><br>'
+        'I was looking at the website for Tiny Blossoms Day care and noticed that families</div></div>',
+        subtype="html",
+    )
+    original = gmail_client.sent_followup_details(message, lead)
+    assert original.greeting == "Hi Michelle,"
+    assert original.school == "Tiny Blossoms Day care"
+    rendered = drafter.render_follow_up(dict(lead, sent_school=original.school, sent_greeting=original.greeting))
+    assert "Hi Michelle," in rendered.html_body
+    assert "Hi there," not in rendered.html_body
+    message.get_payload(1).set_content("\u200bHi there,<br>", subtype="html")
+    assert gmail_client.sent_followup_details(message, lead).greeting == "Hi there,"
+    message.get_payload(1).set_content("Unexpected preheader<br>Hi Michelle,", subtype="html")
+    assert gmail_client.sent_followup_details(message, lead) is None

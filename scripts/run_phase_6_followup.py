@@ -312,7 +312,7 @@ def main():
 
         if not original:
             skipped.append({"school": _display_school_name(lead), "email": lead.get("best_email", ""),
-                            "reason": "thread changed or original recipient could not be verified"})
+                            "reason": "thread changed or original recipient or greeting could not be verified"})
             continue
         if len(original.recipient.partition("@")[0]) == 1 and not contact_evidence.confirm(
             lead, original.recipient, contact_evidence.saved_source(lead)

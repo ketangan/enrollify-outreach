@@ -756,6 +756,8 @@ def _sent_opening(message):
                 for tag in soup.select("p, div"):
                     tag.append("\n")
                 text = soup.get_text()
+            # Apple Mail can put a BOM in its own div before the visible greeting.
+            text = re.sub(r"[\ufeff\u200b\u2060\u200e\u200f]", "", text)
             lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
             if lines:
                 return lines
@@ -778,9 +780,12 @@ def sent_followup_details(original, lead):
     lines = _sent_opening(original)
     opening = " ".join(lines[:4])
     greeting = re.match(r"^(?:Hi|Hello|Hey|Dear|Good morning|Good afternoon)\b[^,!?]{0,100}[,!](?=\s|$)", lines[0] if lines else "", re.I)
-    salutation = greeting[0] if greeting else "Hi there,"
+    salutation = greeting[0] if greeting else ""
     if not greeting and lines and re.fullmatch(r"(?:Hi|Hello|Hey|Dear)\b[^!?,]{0,80}", lines[0], re.I):
         salutation = lines[0] + ","
+    if not salutation:
+        logger.warning("Follow-up held: could not read the original greeting for %s", lead.get("id"))
+        return None
     old_subject = re.fullmatch(r"(?:Enrollment at|Trial classes at|Sign-ups at|Question about) (.{1,180})", subject, re.I)
     school = old_subject[1] if old_subject else "your school"
     for pattern in (r"I was on (.+?)[’']s website and noticed", r"website for (.+?) and noticed", r"families can call (.+?) to get started",

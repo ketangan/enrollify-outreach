@@ -356,7 +356,7 @@ def test_legacy_followup_requires_untouched_original_thread(monkeypatch):
     original["Message-ID"] = "<original@example.org>"
     original["To"] = "office@example.org"
     original["Subject"] = "Original subject"
-    original.set_content("Legacy email")
+    original.set_content("Hi there,\n\nLegacy email")
     thread = {"messages": [{"id": "original", "labelIds": ["SENT"]}]}
     service = MagicMock()
     service.users().threads().get().execute.return_value = thread
