@@ -26,6 +26,7 @@ from urllib.parse import urlparse
 
 from anthropic import Anthropic
 
+from src.name_cleaner import direct_owner_evidence, is_form_label
 from src import config  # noqa: F401  -- kept for symmetry with other phase modules
 
 logger = logging.getLogger(__name__)
@@ -86,6 +87,7 @@ class Stage2Result:
     # failure might succeed next time.
     search_error: bool = False
     all_emails_found: list[str] = field(default_factory=list)
+    owner_confidence: str = "unverified"
 
 
 OWNER_SEARCH_PROMPT = """You are helping identify the owner, director, principal, or founder of a small activity-based school.
@@ -111,6 +113,7 @@ After the search, return JSON ONLY (no prose, no markdown fences):
   "owner_name": "First Last" or "",
   "owner_title": "Owner" | "Director" | "Founder" | "Principal" | "Head of School" | "",
   "source_url": "<URL where the name was confirmed>" or "",
+  "owner_quote": "<verbatim source excerpt explicitly linking the full name to the role>" or "",
   "confidence": "high" | "medium" | "low",
   "reasoning": "<one sentence>"
 }}
@@ -204,7 +207,7 @@ def _extract_json(text: str) -> dict | None:
 
 def _clean_stage2_owner_name(raw_name: str) -> str:
     name = re.sub(r"\s+", " ", (raw_name or "").strip(" ,.;:!?\n\t"))
-    if not name:
+    if not name or is_form_label(name):
         return ""
     if re.search(r"\b(?:day\s+care|child\s+care)\b", name, re.IGNORECASE):
         return ""
@@ -455,7 +458,8 @@ def find_owner_via_web(
         state=state or "",
         profile_links=_profile_links_text(known_profile_urls),
     )
-    parsed = _run_web_search(prompt_a, client, tool=OWNER_WEB_SEARCH_TOOL)
+    sources = set()
+    parsed = _run_web_search(prompt_a, client, tool=OWNER_WEB_SEARCH_TOOL, collect_sources=sources)
 
     if not parsed:
         # Technical failure, not a genuine "no owner found" — see
@@ -484,6 +488,15 @@ def find_owner_via_web(
         result.email_confidence = "low"
         return result
 
+    source = (parsed.get("source_url") or "").strip()
+    quote = " ".join(str(parsed.get("owner_quote") or "").split())
+    if (parsed.get("confidence") not in ("high", "medium")
+            or not source or source.rstrip("/") not in {url.rstrip("/") for url in sources}
+            or not direct_owner_evidence(quote, owner_name)):
+        result.reason = "web_search:unverified_owner_evidence"
+        result.stage = "2A_unverified"
+        return result
+    result.owner_confidence = "high"
     result.owner_name = owner_name
     result.owner_title = (parsed.get("owner_title") or "").strip()
     result.owner_source_url = (parsed.get("source_url") or "").strip()

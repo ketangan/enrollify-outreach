@@ -283,3 +283,36 @@ def clean_school_name(raw_name: str, *, city: str = "", state: str = "") -> str:
             name = _smart_title(name)
 
     return name
+
+
+def is_form_label(name: str) -> bool:
+    """Reject form controls and navigation text mistaken for a person."""
+    return bool(re.search(
+        r"\b(?:registration|register|submit|enrollment|enrolment|application|"
+        r"apply now|view more|learn more|contact us|sign up|schedule a tour|"
+        r"book a tour|download form|click here|discover our|explore our|meet our|read more|our programs)\b",
+        name, re.IGNORECASE,
+    ))
+
+
+def direct_owner_evidence(text: str, person: str) -> bool:
+    """Require a direct role label, ownership action or signed operator bio."""
+    if not person or is_form_label(person):
+        return False
+    name = re.escape(person)
+    role = r"(?:owner|director|founder|principal|head of school|provider)"
+    patterns = (
+        rf"\b(?:founded|opened|started|owned|operated) by {name}\b",
+        rf"\b{name}\b(?:,| -| —)? (?:is )?(?:the |our )?(?:teacher/|executive )?{role}\b",
+        rf"\b{name}\b (?:founded|owns|operates)\b",
+        rf"\babout me\b.{{0,20}}\b(?:my name is|i am|i['’]m) {name}\b.{{0,110}}\b(?:teacher|tutoring|provider|owner|opened)\b",
+        rf"\b(?:owner/childcare provider|childcare provider)\b[^.!?]{{0,65}}[.]? [-–—] {name}\b",
+    )
+    if any(re.search(pattern, text, re.I) for pattern in patterns):
+        return True
+    # Plain proximity after a title is insufficient. Look for a label separator
+    # or an explicit staff-list format, and check the role's qualifiers.
+    for match in re.finditer(rf"\b{role}(?:\s*[:–—-]\s*|/master teacher | (?=M(?:r|s|rs)\. )){name}\b", text, re.I):
+        if not re.search(r"\b(?:assistant|associate|former|deputy)\s+$", text[:match.start()], re.I):
+            return True
+    return False

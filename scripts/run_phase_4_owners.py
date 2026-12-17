@@ -123,13 +123,16 @@ def main():
         if not address:
             address, proof, review = contact_evidence.discover(lead, anthropic_client)
         if address:
-            if address != result.best_email:
+            if address != result.best_email or result.email_confidence not in {"medium", "high"}:
                 result.email_confidence = "medium"
             result.reason = f"email_source={proof}\n{result.reason}"
         else:
             result.reason = "\n".join(filter(None, [review, f"email_unverified:{result.best_email} | {result.reason}"]))
             result.email_confidence = "low"
         result.best_email = address
+        result.reason += f"|owner_confidence:{result.owner_confidence}"
+        if result.owner_confidence != "high":
+            result.owner_name = result.owner_title = result.owner_source_url = ""
 
         confidence_counts[result.email_confidence] += 1
 

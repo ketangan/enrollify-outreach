@@ -750,7 +750,7 @@ def test_stage2_owner_keeps_stage1_email_and_receives_profile_links(monkeypatch)
     def fake_stage2(**kwargs):
         captured.update(kwargs)
         return owner_finder.owner_web_search.Stage2Result(
-            owner_name="Jane Kim",
+            owner_name="Jane Kim", owner_confidence="high",
             owner_title="Director",
             owner_source_url="https://www.yelp.com/biz/olive-tree-learning-academy-los-angeles",
             best_email="",
@@ -822,7 +822,7 @@ def test_stage2_owner_keeps_email_from_contact_page_reached_from_home(monkeypatc
     def fake_stage2(**kwargs):
         captured.update(kwargs)
         return owner_finder.owner_web_search.Stage2Result(
-            owner_name="Shane Zeranski",
+            owner_name="Shane Zeranski", owner_confidence="high",
             owner_title="Founder",
             owner_source_url="https://www.premieretutoringlosangeles.com/about-premiere-tutoring-",
             best_email="",
@@ -990,3 +990,72 @@ def test_profile_links_require_real_profile_hosts():
         "https://m.yelp.com/biz/real-school",
         "https://www.linkedin.com/company/real-school",
     ]
+
+
+
+def test_director_reference_does_not_capture_registration_instructions():
+    from src import drafter, owner_web_search
+
+    page = FetchedPage(url="https://example.test/admissions", status_code=200,
+                       text="Discuss your questions with our director. Children are more than welcome "
+                            "to join the tours. Step 4: Complete Registration Submit Registration form.")
+    assert not owner_finder._extract_owner_candidate([page]).name
+    assert not owner_finder._extract_name_after_title_anchor("Director. Jane Doe", 8)
+    for label in ("Complete Registration Submit", "Complete Registration", "Submit", "View More We"):
+        assert not owner_finder._clean_owner_name(label, allow_single=True)
+        assert not owner_web_search._clean_stage2_owner_name(label)
+        assert drafter.greeting_quality_problem(label)
+        assert not drafter._greeting_name(label)
+    assert owner_finder._extract_name_after_title_anchor("Director: Dr. Jane Doe", 8) == "Dr. Jane"
+    assert not drafter.greeting_quality_problem("April May")
+
+
+def test_verified_email_cannot_promote_unrelated_name(monkeypatch):
+    from unittest.mock import Mock
+    from src import drafter
+    page = FetchedPage(url="https://example.test", status_code=200,
+                       text="Contact our director. Discover Our Philosophy. info@example.test")
+    monkeypatch.setattr(owner_finder.fetcher, "fetch", lambda url: page)
+    monkeypatch.setattr(owner_finder, "find_owner_pages", lambda *a, **kw: [])
+    client = Mock()
+    client.messages.create.return_value.content = [Mock(text=(
+        '{"owner_name":"Jane Smith","owner_title":"Director","confidence":"high",'
+        '"best_email":"info@example.test"}'))]
+    result = owner_finder.find_owner(page.url, client)
+    assert result.best_email == "info@example.test"
+    assert result.owner_confidence == "unverified"
+    assert not (result.owner_name or result.owner_source_url or result.owner_title)
+    assert not drafter._greeting_name(result.owner_name)
+    client.with_options.assert_not_called()
+
+
+def test_ambiguous_name_requires_real_quote_and_only_one_verification():
+    import json
+    from unittest.mock import Mock
+    quote = "Jane Smith joined the school in 2015 as its director."
+    page = FetchedPage(url="https://example.test/team", status_code=200, text=quote)
+    for answer, accepted in [(quote, True), ("Jane Smith, Director", False), ("Jane Smith", False)]:
+        client = Mock()
+        messages = client.with_options.return_value.messages
+        messages.create.return_value.content = [Mock(text="```json\n" + json.dumps({"confirmed": True, "quote": answer}) + "\n```")]
+        url, _ = owner_finder._owner_evidence([page], "Jane Smith", client, allow_verification=True)
+        assert url == (page.url if accepted else "")
+        client.with_options.assert_called_once_with(timeout=20, max_retries=0)
+        messages.create.assert_called_once()
+    client = Mock()
+    client.with_options.return_value.messages.create.side_effect = TimeoutError()
+    assert owner_finder._owner_evidence([page], "Jane Smith", client, allow_verification=True)[0] == ""
+
+
+def test_no_model_name_requires_strong_evidence():
+    from unittest.mock import Mock
+    client = Mock()
+    for text, accepted in [
+        ("Director: Jane Smith", True), ("Jane Smith, Director", True),
+        ("Founded by Jane Smith", True), ("Former Director: Jane Smith", False),
+        ("Our director welcomes you. Jane Smith left a review.", False),
+    ]:
+        page = FetchedPage(url="https://example.test/team", status_code=200, text=text)
+        url, _ = owner_finder._owner_evidence([page], "Jane Smith", client, allow_verification=False)
+        assert bool(url) == accepted
+    client.with_options.assert_not_called()

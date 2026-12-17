@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from urllib.parse import quote
 
 from src import config, sheets, website_mocks
-from src.name_cleaner import clean_school_name
+from src.name_cleaner import clean_school_name, is_form_label
 
 logger = logging.getLogger(__name__)
 
@@ -172,7 +172,7 @@ def is_junk_owner_name(owner_name: str) -> bool:
     if re.match(r"^(unnamed|anonymous|unknown|n/?a|no\s+name|not\s+available)\b", low):
         return True
 
-    if _is_short_acronym_name(name):
+    if is_form_label(name) or _is_short_acronym_name(name):
         return True
 
     tokens = set(_name_tokens(name))

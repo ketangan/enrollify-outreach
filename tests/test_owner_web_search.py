@@ -12,6 +12,9 @@ class _FakeTextBlock:
 class _FakeResponse:
     def __init__(self, text: str):
         self.content = [_FakeTextBlock(text)]
+        from types import SimpleNamespace
+        hit = SimpleNamespace(url="https://www.yelp.com/biz/riverbend-music-austin")
+        self.content.append(SimpleNamespace(type="web_search_tool_result", content=[hit]))
 
 
 class _FakeMessages:
@@ -147,6 +150,7 @@ def test_find_owner_via_web_finds_owner_then_email():
     client = _client_with(
         {
             "found": True, "owner_name": "Maria Gomez", "owner_title": "Owner",
+            "owner_quote": "Maria Gomez, Owner",
             "source_url": "https://www.yelp.com/biz/riverbend-music-austin",
             "confidence": "medium", "reasoning": "Listed as the owner in a Yelp response.",
         },
@@ -194,6 +198,7 @@ def test_find_owner_via_web_searches_even_without_known_website():
     client = _client_with(
         {
             "found": True, "owner_name": "Maria Gomez", "owner_title": "Owner",
+            "owner_quote": "Maria Gomez, Owner",
             "source_url": "https://www.yelp.com/biz/riverbend-music-austin",
             "confidence": "medium", "reasoning": "Listed as the owner in a Yelp response.",
         },
@@ -237,3 +242,16 @@ def test_find_email_via_web_returns_empty_without_owner_name():
     )
     assert result.best_email == ""
     assert client.messages.calls == 0
+
+
+def test_search_rejects_unreturned_sources_weak_roles_and_low_confidence():
+    for change in [{"source_url": "https://wrong.example/"}, {"confidence": "low"},
+                   {"owner_quote": "Maria Gomez is a parent."}, {"owner_quote": ""}]:
+        candidate = {"found": True, "owner_name": "Maria Gomez", "owner_title": "Owner",
+                     "source_url": "https://www.yelp.com/biz/riverbend-music-austin",
+                     "owner_quote": "Maria Gomez, Owner", "confidence": "high"}
+        client = _client_with({**candidate, **change})
+        result = ows.find_owner_via_web("Riverbend Music Studio", "", "music", "Austin", "TX", client)
+        assert not result.owner_name
+        assert result.owner_confidence == "unverified"
+        assert client.messages.calls == 1
