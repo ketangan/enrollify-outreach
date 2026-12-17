@@ -287,8 +287,11 @@ def clean_school_name(raw_name: str, *, city: str = "", state: str = "") -> str:
 
 def is_form_label(name: str) -> bool:
     """Reject form controls and navigation text mistaken for a person."""
+    if re.fullmatch(r"[KW][A-Z]{2,3} (?:FOX|ABC|NBC|CBS|PBS)(?: \d+)?", name.upper()):
+        return True
     return bool(re.search(
         r"\b(?:registration|register|submit|enrollment|enrolment|application|"
+        r"(?:emergency|contact|registration|tuition|program) information|student recruitment|admissions office|"
         r"apply now|view more|learn more|contact us|sign up|schedule a tour|"
         r"book a tour|download form|click here|discover our|explore our|meet our|read more|our programs)\b",
         name, re.IGNORECASE,

@@ -86,6 +86,8 @@ def main():
             "website": row[col["website"]],
             "category": row[col["category"]],
             "city": row[col["city"]],
+            "phone": row[col["phone"]] if "phone" in col and col["phone"] < len(row) else "",
+            "zip": row[col["zip"]] if col["zip"] < len(row) else "",
             "state": row[col["state"]],
         })
 

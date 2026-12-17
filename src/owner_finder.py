@@ -39,6 +39,7 @@ EMAIL_BLOCKLIST_PATTERNS = [
     r"@squarespace\.com",
     r"@webador\.com",
     r"@example\.com",
+    r"@mysite\.com$",
     r"@domain\.com",
     r"@gmail\.com$",  # careful: many small schools DO use gmail. Don't block.
     r"noreply@",

@@ -179,6 +179,8 @@ class FetchedPage:
     website_names: list[str] = field(default_factory=list)
     form_fields: list[list[str]] = field(default_factory=list)
     contact_text: str = ""
+    contact_context: str = ""
+    embedded_contacts: dict[str, tuple[str, str, str] | None] = field(default_factory=dict)
 
 
 def _clean_url(url: str) -> str:
@@ -224,6 +226,45 @@ def _same_site(a: str, b: str) -> bool:
     return bool(da and db and da == db)
 
 
+def _embedded_contacts(soup):
+    """Read explicit mail links and business schema, never execute page scripts."""
+    from html import unescape
+    from urllib.parse import unquote
+
+    contacts = {}
+    for script in soup.find_all("script"):
+        raw = script.string or ""
+        if "mailto" in raw.lower():
+            decoded = unquote(unescape(raw)).replace(r"\u0040", "@").replace(r"\u003A", ":")
+            for address in re.findall(r"""(?i)mailto:([\w.+%-]+@[\w.-]+\.[a-z]{2,})""", decoded):
+                contacts.setdefault(address.lower(), None)
+        if "ld+json" not in str(script.get("type", "")).lower():
+            continue
+        try:
+            obj = json.loads(raw)
+        except (ValueError, RecursionError):
+            continue
+        pending = [obj]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, list):
+                pending.extend(item)
+            if not isinstance(item, dict):
+                continue
+            pending.append(item.get("@graph"))
+            if item.get("@type") in ("Person", "Review", "Author"):
+                continue
+            addr = item.get("address")
+            email = item.get("email")
+            if not isinstance(addr, dict) or not isinstance(email, str):
+                continue
+            email = email.strip().lower().removeprefix("mailto:")
+            if re.fullmatch(r"[\w.+%-]+@[\w.-]+\.[a-z]{2,}", email):
+                contacts[email] = (str(addr.get("addressLocality") or ""),
+                                   str(addr.get("postalCode") or ""), str(item.get("telephone") or ""))
+    return contacts
+
+
 def fetch(url: str) -> FetchedPage:
     """Fetch a URL and return cleaned text + outbound link info."""
     url = _clean_url(url)
@@ -263,6 +304,7 @@ def fetch(url: str) -> FetchedPage:
 
     soup = BeautifulSoup(html, "html.parser")
 
+    embedded = _embedded_contacts(soup)
     # Strip noise tags
     for tag_name in NOISE_TAGS:
         for tag in soup.find_all(tag_name):
@@ -311,7 +353,8 @@ def fetch(url: str) -> FetchedPage:
     # Keep complete email tokens from the footer and all mailto links even
     # when the classification text or navigation list is truncated.
     mail_links = [a["href"][7:].split("?")[0] for a in soup.select('a[href^="mailto:" i]')]
-    contact_text = " ".join(re.findall(r"[^\s<>]+@[^\s<>]+", text) + mail_links + cf_emails)
+    contact_text = " ".join(re.findall(r"[^\s<>]+@[^\s<>]+", text) + mail_links + cf_emails + list(embedded))
+    contact_context = text if contact_text else ""
     if len(text) > MAX_TEXT_PER_PAGE:
         text = text[:MAX_TEXT_PER_PAGE]
 
@@ -332,6 +375,8 @@ def fetch(url: str) -> FetchedPage:
         website_names=website_names,
         form_fields=form_fields,
         contact_text=contact_text,
+        contact_context=contact_context,
+        embedded_contacts=embedded,
     )
 
 
