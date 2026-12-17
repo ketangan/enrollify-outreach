@@ -295,6 +295,7 @@ def test_generate_full_site_hero_override_below_quality_floor_falls_back(monkeyp
 
 
 def test_generate_full_site_force_hero_photo_skips_the_quality_floor(monkeypatch, tmp_path):
+    monkeypatch.setattr(generate_full_site.places, "fetch_photo_bytes", lambda *a, **k: None)
     # A human who actually looked at the photo gets to override the
     # default heuristic — e.g. a real business photo at 755x1000, just
     # under the 800px floor, isn't the same failure mode as a scraped
@@ -350,6 +351,7 @@ def test_generate_full_site_records_qa_warning_when_hero_override_rejected(monke
 
 
 def test_generate_full_site_attaches_empty_qa_warnings_for_a_clean_render(monkeypatch, tmp_path):
+    monkeypatch.setattr(generate_full_site.places, "fetch_photo_bytes", lambda *a, **k: None)
     monkeypatch.setattr(generate_full_site.places, "find_business", lambda name, city, state, **kw: _stub_place())
     monkeypatch.setattr(generate_full_site.r2_storage, "is_configured", lambda: False)
 
@@ -364,6 +366,7 @@ def test_generate_full_site_attaches_empty_qa_warnings_for_a_clean_render(monkey
 
 
 def test_generate_full_site_records_qa_warnings_without_blocking_generation(monkeypatch, tmp_path, caplog):
+    monkeypatch.setattr(generate_full_site.places, "fetch_photo_bytes", lambda *a, **k: None)
     # A soft-fail check: even a badly broken render (wrong h1 entirely, as
     # if the template regressed) must still generate and publish normally —
     # the warning is recorded for a human to check, not used to stop

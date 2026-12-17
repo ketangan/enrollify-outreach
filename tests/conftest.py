@@ -82,3 +82,20 @@ def block_live_mock_content_llm_calls(monkeypatch, request):
         )
 
     monkeypatch.setattr(mock_content_llm, "_call_with_retry", blocked_call)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def offline_zip_data(tmp_path_factory):
+    """GeoNames US postal codes (CA and Austin 78701), via pgeocode.
+    https://download.geonames.org/export/zip/ (CC BY 4.0).
+    Keep the generated index out of the user's real cache.
+    """
+    from pathlib import Path
+    import shutil
+    import pgeocode
+
+    cache = tmp_path_factory.mktemp("postal")
+    shutil.copyfile(Path(__file__).parent / "fixtures/zip_sample.csv", cache / "US.txt")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(pgeocode, "STORAGE_DIR", str(cache))
+        yield
