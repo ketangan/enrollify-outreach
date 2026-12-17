@@ -767,6 +767,11 @@ def _sent_opening(message):
 def sent_followup_details(original, lead):
     if original.get("Message-ID", "").strip("<> ") != lead["sent_message_id"].strip("<> "):
         return None
+    # Gmail edits can strip some or all custom headers. A surviving conflict
+    # still rules out this thread even when full attribution is unavailable.
+    for value in original.get_all("X-Pontora-Lead", []):
+        if value.strip() and value.strip() != str(lead.get("id") or "").strip():
+            return None
     recipients = email.utils.getaddresses(original.get_all("To", []))
     if len(recipients) != 1 or not re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+", recipients[0][1]):
         return None

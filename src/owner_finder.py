@@ -868,10 +868,22 @@ def _owner_evidence(pages, person, client, *, allow_verification):
     """Return the supporting page and decision. Never ask AI to invent a replacement."""
     if not person or is_form_label(person):
         return "", "no_candidate"
+    # Check the source around each occurrence before a model can quote
+    # "Director: Jane" out of "Former Director: Jane".
+    qualified_role = (
+        r"\b(?:former|past|assistant|associate|deputy)\s+"
+        r"(?:(?:executive|school|program)\s+)?"
+        r"(?:owner|director|principal|provider|head of school)\b"
+    )
+    before_name = re.compile(qualified_role + r"\s*[:,–—-]\s*$", re.I)
+    after_name = re.compile(r"^[\s:,–—-]*(?:(?:is|was) (?:the |our |a )?)?" + qualified_role, re.I)
     excerpts = []
     for page in pages:
         text = " ".join((page.text or "").split())
         for match in re.finditer(rf"\b{re.escape(person)}\b", text, re.I):
+            if (before_name.search(text[max(0, match.start() - 100):match.start()])
+                    or after_name.match(text[match.end():match.end() + 100])):
+                continue
             snippet = text[max(0, match.start() - 160):match.end() + 160]
             if direct_owner_evidence(snippet, person):
                 return page.url, "direct"

@@ -8,7 +8,7 @@ from unittest.mock import Mock
 import pytest
 
 from scripts import run_phase_5_drafts as first, run_phase_6_followup as follow
-from src import drafter, gmail_client
+from src import drafter, fetcher, gmail_client
 
 
 @pytest.fixture
@@ -61,7 +61,10 @@ def test_rejected_contact_does_not_consume_daily_slot(pipeline, monkeypatch):
             for cell in call.args[0] if cell["values"] == [["awaiting_approval"]]] == ["B3", "B4"]
 
 
-@pytest.mark.parametrize("scenario", ["edited", "unreadable", "already_replied"])
+@pytest.mark.parametrize("scenario", [
+    "edited", "unreadable", "already_replied", "multiple", "missing", "wrong_message",
+    "wrong_lead", "unverified_initial", "confirmed_initial",
+])
 def test_followup_uses_sent_message_or_holds(pipeline, monkeypatch, scenario):
     lead = dict(id="tiny", status="sent", best_email="stale@example.org", name="Old School",
                 owner_name="Susan", sent_at="2025-01-01", sent_message_id="<tiny@example.org>",
@@ -71,6 +74,20 @@ def test_followup_uses_sent_message_or_holds(pipeline, monkeypatch, scenario):
     sent["Message-ID"] = lead["sent_message_id"]
     sent["Subject"] = "A question about enrollment"
     sent["To"] = "daycare@example.org"
+    if scenario == "multiple":
+        sent.replace_header("To", "daycare@example.org, other@example.org")
+    elif scenario == "missing":
+        del sent["To"]
+    elif scenario == "wrong_message":
+        sent.replace_header("Message-ID", "<other@example.org>")
+    elif scenario == "wrong_lead":
+        sent["X-Pontora-Lead"] = "different-school"
+    elif scenario in ("unverified_initial", "confirmed_initial"):
+        lead["website"] = "https://tiny.org"
+        lead["website_mock_status"] = "skip"
+        sent.replace_header("To", "m@tiny.org")
+        published = "m@tiny.org" if scenario == "confirmed_initial" else "michelle@tiny.org"
+        monkeypatch.setattr(fetcher, "fetch", lambda url: fetcher.FetchedPage(url, 200, text=published))
     sent.set_content("Hi there,")
     prefix = "Unexpected preheader<br>" if scenario == "unreadable" else "\ufeff"
     sent.add_alternative(
@@ -88,7 +105,7 @@ def test_followup_uses_sent_message_or_holds(pipeline, monkeypatch, scenario):
         {"messages": messages},
     ]))
     upload, sheet = pipeline(follow, [lead])
-    if scenario != "edited":
+    if scenario not in ("edited", "confirmed_initial"):
         upload.assert_not_called()
         sheet.batch_update.assert_not_called()
         return
@@ -102,3 +119,82 @@ def test_followup_uses_sent_message_or_holds(pipeline, monkeypatch, scenario):
         body = draft.get_body((kind,)).get_content()
         assert "Hi Michelle," in body and "Tiny Blossoms Day care" in body
         assert all(stale not in body for stale in ("Hi there,", "Susan", "Old School"))
+
+
+@pytest.mark.parametrize("owner,address,published,expected", [
+    ("Michelle Chen", "office@birch.org", "office@birch.org", "Hi Michelle,"),
+    ("", "birchcare@gmail.com", "birchcare@gmail.com", "Hi there,"),
+    ("Complete Registration Submit", "office@birch.org", "office@birch.org", "needs_owner_review"),
+    ("Michelle Chen", "m@birch.org", "michelle@birch.org", "ready_for_owner_lookup"),
+    ("Michelle Chen", "office@birch.org", "frontoffice@birch.org", "ready_for_owner_lookup"),
+    ("Michelle Chen", "office@birch.org", "office@birch.org.uk", "ready_for_owner_lookup"),
+    ("Michelle Chen", "noreply@birch.org", "noreply@birch.org", "ready_for_owner_lookup"),
+    ("Michelle Chen", "office@birch.org", "office@birch.org", "redirect"),
+])
+def test_first_draft_identity(pipeline, monkeypatch, owner, address, published, expected):
+    lead = dict(id="birch", status="ready_to_send", website="https://birch.org",
+                name="Birch Academy", zip="10001", category="daycare", owner_name=owner,
+                best_email=address, enrollment_method="email", discovered_date="2026-01-01",
+                notes="", last_action="")
+    monkeypatch.setattr(first, "_draft_quality_block", Mock(return_value=None))
+    destination = "https://other.org" if expected == "redirect" else lead["website"]
+    page = fetcher.FetchedPage(destination, 200, text=f"Contact {published}")
+    monkeypatch.setattr(fetcher, "fetch", lambda url: page)
+    upload, sheet = pipeline(first, [lead])
+    if not expected.startswith("Hi "):
+        upload.assert_not_called()
+        status = "ready_for_owner_lookup" if expected == "redirect" else expected
+        assert {"range": "B2", "values": [[status]]} in sheet.batch_update.call_args.args[0]
+        return
+    upload.assert_called_once()
+    draft = upload.call_args.args[0]
+    assert draft["To"] == address
+    assert not draft["Cc"] and not draft["Bcc"]
+    for kind in ("plain", "html"):
+        assert expected in draft.get_body((kind,)).get_content()
+
+
+@pytest.mark.parametrize("label,accepted", [
+    ("Director: Michelle Chen", True),
+    ("Former Director: Michelle Chen", False),
+    ("Assistant Director: Michelle Chen", False),
+    ("Michelle Chen, former director", False),
+    ("Michelle Chen, assistant director", False),
+    ("Complete Registration Submit", False),
+])
+def test_owner_role_evidence_even_if_model_agrees(label, accepted):
+    import json
+    from src import owner_finder
+
+    page = fetcher.FetchedPage("https://birch.org/team", 200, text=label)
+    client = Mock()
+    client.with_options.return_value.messages.create.return_value.content = [
+        Mock(text=json.dumps({"confirmed": True, "quote": label}))
+    ]
+    person = "Michelle Chen" if "Michelle" in label else label
+    url, _ = owner_finder._owner_evidence([page], person, client, allow_verification=True)
+    assert url == (page.url if accepted else "")
+
+
+def test_two_schools_keep_each_name_paired_with_its_recipient(pipeline, monkeypatch):
+    rows = [
+        dict(id=school, status="ready_to_send", website=f"https://{school}.org",
+             name=f"{school} Academy", zip="10001", category="daycare", owner_name=owner,
+             best_email=f"office@{school.lower()}.org", enrollment_method="email",
+             discovered_date="2026-01-01", notes="", last_action="")
+        for school, owner in (("Birch", "Michelle Chen"), ("Cedar", "David Kim"))
+    ]
+    pages = {row["website"]: fetcher.FetchedPage(row["website"], 200, text=row["best_email"])
+             for row in rows}
+    monkeypatch.setattr(fetcher, "fetch", pages.__getitem__)
+    monkeypatch.setattr(first, "_draft_quality_block", Mock(return_value=None))
+    upload, _ = pipeline(first, rows)
+    assert upload.call_count == 2
+    drafts = {str(call.args[0]["To"]): call.args[0] for call in upload.call_args_list}
+    for row in rows:
+        msg = drafts[row["best_email"]]
+        assert msg["X-Pontora-Lead"] == row["id"]
+        for kind in ("plain", "html"):
+            body = msg.get_body((kind,)).get_content()
+            assert f"Hi {row['owner_name'].split()[0]}," in body
+            assert row["name"] in body or row["name"] in msg["Subject"]
