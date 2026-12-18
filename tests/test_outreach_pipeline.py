@@ -66,9 +66,10 @@ def test_rejected_contact_does_not_consume_daily_slot(pipeline, monkeypatch):
     "wrong_lead", "unverified_initial", "confirmed_initial",
 ])
 def test_followup_uses_sent_message_or_holds(pipeline, monkeypatch, scenario):
+    monkeypatch.setattr(follow.followup_schedule, "today", lambda: follow.date(2025, 1, 8))
     lead = dict(id="tiny", status="sent", best_email="stale@example.org", name="Old School",
                 owner_name="Susan", sent_at="2025-01-01", sent_message_id="<tiny@example.org>",
-                follow_up_at="2025-01-10", follow_up_sent_at="", notes="", last_action="",
+                follow_up_at="2025-01-08", follow_up_sent_at="", notes="", last_action="",
                 template_key="preschool__email")
     sent = EmailMessage()
     sent["Message-ID"] = lead["sent_message_id"]

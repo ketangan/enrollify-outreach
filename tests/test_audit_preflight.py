@@ -245,7 +245,7 @@ def test_existing_draft_does_not_flag_itself():
     assert sources == []
 
 
-def test_followup_collection_skips_existing_followup_draft_marker():
+def test_followup_collection_skips_existing_followup_draft_marker(monkeypatch):
     headers = [
         "status",
         "best_email",
@@ -272,10 +272,11 @@ def test_followup_collection_skips_existing_followup_draft_marker():
         "",
     ]
 
+    monkeypatch.setattr(run_followup.followup_schedule, "today", lambda: run_followup.date(2026, 6, 8))
     assert run_followup._collect_due_leads(col, [headers, row]) == []
 
 
-def test_followup_collection_skips_missing_gmail_original_marker():
+def test_followup_collection_skips_missing_gmail_original_marker(monkeypatch):
     headers = [
         "status",
         "best_email",
@@ -302,6 +303,7 @@ def test_followup_collection_skips_missing_gmail_original_marker():
         "phase6: skipped follow-up because original sent message was not found in Gmail",
     ]
 
+    monkeypatch.setattr(run_followup.followup_schedule, "today", lambda: run_followup.date(2026, 6, 8))
     assert run_followup._collect_due_leads(col, [headers, row]) == []
 
 
@@ -350,6 +352,7 @@ def test_followup_dry_run_skips_missing_gmail_original_without_rendering(monkeyp
 
     monkeypatch.setattr(run_followup.drafter, "render_follow_up", render_should_not_run)
 
+    monkeypatch.setattr(run_followup.followup_schedule, "today", lambda: run_followup.date(2026, 6, 8))
     run_followup.main()
 
 
@@ -409,6 +412,7 @@ def test_followup_real_run_marks_missing_gmail_original_as_skipped(monkeypatch):
 
     monkeypatch.setattr(run_followup.drafter, "render_follow_up", render_should_not_run)
 
+    monkeypatch.setattr(run_followup.followup_schedule, "today", lambda: run_followup.date(2026, 6, 8))
     run_followup.main()
 
     written_values = [cell for update in updates for row_values in update["values"] for cell in row_values]

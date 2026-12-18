@@ -25,7 +25,6 @@ import argparse
 import logging
 import re
 import sys
-from datetime import timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -33,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from gspread.utils import rowcol_to_a1
 
 from src import config, sheets, gmail_client
+from src.followup_schedule import due_date
 
 logging.basicConfig(
     level=logging.INFO,
@@ -41,7 +41,6 @@ logging.basicConfig(
 )
 logger = logging.getLogger("phase6sync")
 
-FOLLOW_UP_DAYS = 7
 MANUAL_CONTACT_FORM_LAST_ACTION = "manual_contact_form_submitted"
 
 # ─── Bounce detection ──────────────────────────────────────────────────
@@ -347,7 +346,7 @@ def _record_template_send(sm, lead, col, worksheet, dry_run):
         values.update(sent_at=sm.sent_at.isoformat(), sent_message_id=sm.message_id)
         if lead.get("status") in {"awaiting_approval", "sent", "ready_to_send"}:
             values.update(status="sent", last_action="phase6_sent_detected",
-                          follow_up_at=(sm.sent_at + timedelta(days=FOLLOW_UP_DAYS)).date().isoformat())
+                          follow_up_at=due_date(sm.sent_at).isoformat())
     if not dry_run:
         worksheet.batch_update([
             {"range": rowcol_to_a1(lead["_row_idx"], col[name] + 1), "values": [[value]]}
@@ -517,7 +516,7 @@ def main():
             continue
 
         sent_at_iso = sm.sent_at.isoformat()
-        follow_up_date = (sm.sent_at + timedelta(days=FOLLOW_UP_DAYS)).date().isoformat()
+        follow_up_date = due_date(sm.sent_at).isoformat()
 
         logger.info("  sent: %s -> %s (msg-id %s)",
                     target.get("name", "")[:40], sm.to_email, sm.message_id[:30])

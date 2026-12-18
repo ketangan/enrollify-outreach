@@ -4,7 +4,7 @@ Phase 6 follow-up: draft threaded follow-up emails for leads due a week later.
 
 A lead is eligible for follow-up if:
   - status == "sent"
-  - follow_up_at <= today
+  - follow_up_at matches today and the seventh Pacific day after sending
   - sent_message_id is present
   - has not already had a follow-up sent (follow_up_sent_at empty)
 
@@ -34,6 +34,7 @@ from gspread.utils import rowcol_to_a1
 
 from scripts import audit_drafts
 from src import contact_evidence, config, sheets, drafter, gmail_client, brand_guard, website_mocks
+from src import followup_schedule
 from src.name_cleaner import clean_school_name
 
 logging.basicConfig(
@@ -165,17 +166,6 @@ def _build_summary_html(
     """
 
 
-def _due_today(follow_up_at: str) -> bool:
-    """Is follow_up_at <= today (ISO date string)?"""
-    if not follow_up_at:
-        return False
-    try:
-        target = date.fromisoformat(follow_up_at[:10])
-    except ValueError:
-        return False
-    return target <= date.today()
-
-
 def _followup_already_handled(last_action: str) -> bool:
     return last_action.strip() in {
         FOLLOWUP_DRAFTED_ACTION,
@@ -184,6 +174,7 @@ def _followup_already_handled(last_action: str) -> bool:
 
 
 def _collect_due_leads(col: dict, all_rows: list[list[str]]) -> list[dict]:
+    run_day = followup_schedule.today()
     due = []
     for i, row in enumerate(all_rows[1:], start=2):
         if not row:
@@ -197,12 +188,11 @@ def _collect_due_leads(col: dict, all_rows: list[list[str]]) -> list[dict]:
             continue  # follow-up already sent
         if _followup_already_handled(row[col["last_action"]]):
             continue  # follow-up draft exists or was deliberately skipped
-        if not _due_today(row[col["follow_up_at"]]):
+        if not followup_schedule.eligible(row[col["sent_at"]], row[col["follow_up_at"]], run_day):
             continue
         lead = {h: row[idx] for h, idx in col.items() if idx < len(row)}
         lead["_row_idx"] = i
         due.append(lead)
-    # Oldest sent_at first (most overdue leads get prioritized)
     due.sort(key=lambda l: l.get("sent_at", ""))
     return due
 
@@ -219,7 +209,7 @@ def main():
     parser.add_argument("--no-summary", action="store_true",
                         help="Skip sending the follow-up summary email")
     parser.add_argument("--due-date", type=date.fromisoformat, action="append",
-                        help="Only draft for this scheduled date (repeatable)")
+                        help="Restrict today’s eligible drafts further (cannot backfill)")
     args = parser.parse_args()
 
     config.validate()
