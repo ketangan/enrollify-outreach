@@ -78,6 +78,10 @@ def main():
             continue
         if row[col["status"]] != "ready_for_owner_lookup":
             continue
+        # A prior website-check failure can leave an approved recipient
+        # in the lookup queue. Never replace that contact with a scrape.
+        if row[col["email_confidence"]].strip().lower() == "manual" and row[col["best_email"]].strip():
+            continue
         if args.zip and row[col["zip"]] != args.zip:
             continue
         todo.append({

@@ -199,3 +199,35 @@ def test_two_schools_keep_each_name_paired_with_its_recipient(pipeline, monkeypa
             body = msg.get_body((kind,)).get_content()
             assert f"Hi {row['owner_name'].split()[0]}," in body
             assert row["name"] in body or row["name"] in msg["Subject"]
+
+
+def test_manual_recipient_survives_missing_website_and_keeps_audit(pipeline, monkeypatch):
+    lead = dict(id="birch", status="ready_to_send", website="https://birch.org",
+                name="Birch Academy", zip="10001", category="daycare", owner_name="",
+                best_email="manual@other.org", email_confidence="manual",
+                enrollment_method="email", discovered_date="2026-01-01", notes="", last_action="")
+    monkeypatch.setattr(first, "_draft_quality_block", Mock(return_value=None))
+    monkeypatch.setattr(first.contact_evidence, "confirm", Mock(side_effect=AssertionError))
+    upload, _ = pipeline(first, [lead])
+    assert upload.call_args.args[0]["To"] == "manual@other.org"
+    first.audit_drafts.classify_draft.assert_called_once()
+    assert not first.contact_evidence.manual_recipient(lead, "different@other.org")
+    assert not first.contact_evidence.manual_recipient(dict(lead, best_email="a@b.com,c@d.com"), "a@b.com,c@d.com")
+
+
+def test_manual_address_not_replaced_on_lookup_retry(monkeypatch):
+    from scripts import run_phase_4_owners as owners
+    row = dict(status="ready_for_owner_lookup", website="https://birch.org", name="Birch",
+               category="daycare", city="", state="", zip="", owner_name="", owner_title="",
+               owner_source_url="", best_email="manual@other.org", email_confidence="manual",
+               notes="", last_action="phase5_unverified_email")
+    sheet = Mock()
+    sheet.get_all_values.return_value = [list(row), list(row.values())]
+    monkeypatch.setattr(owners.sheets, "get_tab", lambda tab: sheet)
+    monkeypatch.setattr(owners.config, "validate", lambda: None)
+    monkeypatch.setattr(owners, "Anthropic", Mock())
+    monkeypatch.setattr(owners.owner_finder, "find_owner", Mock())
+    monkeypatch.setattr(sys, "argv", ["lookup"])
+    owners.main()
+    owners.owner_finder.find_owner.assert_not_called()
+    sheet.batch_update.assert_not_called()

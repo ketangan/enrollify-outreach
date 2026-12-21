@@ -8,6 +8,17 @@ _EMAIL = re.compile(r"[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.I)
 _SHARED = {"facebook.com", "instagram.com", "yelp.com", "linkedin.com", "sites.google.com", "linktr.ee"}
 
 
+def manual_recipient(lead, address):
+    """Manual approval belongs only to the exact saved recipient."""
+    return (str(lead.get("email_confidence") or "").strip().lower() == "manual"
+            and str(lead.get("best_email") or "").strip().casefold() == address.strip().casefold()
+            and bool(re.fullmatch(r"[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]+", address.strip())))
+
+
+def approved_recipient(lead, address):
+    return manual_recipient(lead, address) or bool(confirm(lead, address, saved_source(lead))[0])
+
+
 def saved_source(lead):
     for line in str(lead.get("notes") or "").splitlines():
         if line.startswith("email_source="):

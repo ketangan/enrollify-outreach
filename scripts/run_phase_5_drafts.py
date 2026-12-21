@@ -556,7 +556,7 @@ def main():
             })
             continue
 
-        if not contact_evidence.confirm(lead, to_email, contact_evidence.saved_source(lead))[0]:
+        if not contact_evidence.approved_recipient(lead, to_email):
             reason = "Recipient could not be confirmed on the school website"
             logger.warning("  skipping — %s", reason)
             failures.append({"school": _display_school_name(lead), "error": reason})

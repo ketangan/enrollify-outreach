@@ -304,9 +304,9 @@ def main():
             skipped.append({"school": _display_school_name(lead), "email": lead.get("best_email", ""),
                             "reason": "thread changed or original recipient or greeting could not be verified"})
             continue
-        if len(original.recipient.partition("@")[0]) == 1 and not contact_evidence.confirm(
-            lead, original.recipient, contact_evidence.saved_source(lead)
-        )[0]:
+        if len(original.recipient.partition("@")[0]) == 1 and not contact_evidence.approved_recipient(
+            lead, original.recipient
+        ):
             skipped.append({"school": _display_school_name(lead), "email": original.recipient,
                             "reason": "unverified one-character recipient on the original send"})
             continue
