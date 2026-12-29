@@ -6,6 +6,8 @@ from zoneinfo import ZoneInfo
 
 
 def closure(day: date) -> str:
+    if date(2026, 12, 28) <= day <= date(2027, 1, 3):
+        return "Outreach paused through January 3, 2027"
     if day == date(2026, 12, 2):
         return "December 1 drafts held for sending on December 2"
     if day.weekday() >= 5:
