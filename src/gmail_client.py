@@ -141,6 +141,8 @@ class SentMessage:
     template_key: str = ""
     lead_id: str = ""
     is_local: bool | None = None
+    forwarded_lead: str = ""
+    forwarded_key: str = ""
 
 
 @dataclass
@@ -153,6 +155,7 @@ class InboxReply:
     gmail_id: str
     snippet: str
     body: str = ""
+    auto_submitted: bool = False
 
 
 @dataclass
@@ -582,6 +585,35 @@ def _sent_attribution(msg: email.message.Message) -> dict:
     return {}
 
 
+def _forwarded_campaign(msg):
+    """Read original campaign links inside a forward, independently of its new subject."""
+    if (msg.get("Cc") or msg.get("Bcc") or len(email.utils.getaddresses(msg.get_all("To", []))) != 1):
+        return {}
+    links = set()
+    forwarded = False
+    for part in msg.walk():
+        if part.get_content_type() != "text/html" or part.get_filename():
+            continue
+        raw = part.get_payload(decode=True) or b""
+        if b"utm_campaign=" not in raw:
+            continue
+        soup = BeautifulSoup(raw.decode(part.get_content_charset() or "utf-8", "replace"), "html.parser")
+        forwarded |= bool(re.search(r"forwarded message|begin forwarded", soup.get_text(" "), re.I))
+        for link in soup.select('a[href^="https://mypontora.com/"]'):
+            params = parse_qs(urlsplit(link["href"]).query)
+            if params.get("utm_source") == ["outreach"]:
+                links.add((tuple(params.get("utm_content", [])), tuple(params.get("utm_campaign", []))))
+    if not forwarded or len(links) != 1:
+        return {}
+    ids, campaigns = links.pop()
+    if len(ids) != 1 or len(campaigns) != 1 or not campaigns[0].startswith("first_"):
+        return {}
+    segment, _, method = campaigns[0][6:].partition("_")
+    if segment in drafter.CATEGORY_SEGMENTS.values() and method in drafter.METHODS:
+        return dict(forwarded_lead=ids[0], forwarded_key=f"{segment}__{method}")
+    return {}
+
+
 def fetch_sent_messages(since_days: int = 30) -> list[SentMessage]:
     """Pull recent Gmail Sent items."""
     service = get_service()
@@ -615,6 +647,7 @@ def fetch_sent_messages(since_days: int = 30) -> list[SentMessage]:
                 in_reply_to=(msg.get("In-Reply-To") or "").strip(),
                 references=re.findall(r"<[^>]+>", references_raw),
                 **_sent_attribution(msg),
+                **_forwarded_campaign(msg),
             )
         )
     return results
@@ -656,6 +689,7 @@ def fetch_inbox_replies(since_days: int = 30, include_all: bool = False) -> list
             body = snippet
         results.append(
             InboxReply(
+                auto_submitted=str(msg.get("Auto-Submitted", "")).lower().split(";")[0].strip() == "auto-replied",
                 from_email=_parse_addr(msg.get("From", "")),
                 subject=(msg.get("Subject") or "").strip(),
                 in_reply_to=in_reply_to,
@@ -736,7 +770,7 @@ class FollowupOriginal:
     template_key: str
 
 
-def _sent_opening(message):
+def _sent_opening(message, forwarded=False):
     """Prefer the visible HTML copy. Gmail can leave an older plain alternative."""
     parts = list(message.walk())
     for mime in ("text/html", "text/plain"):
@@ -749,16 +783,23 @@ def _sent_opening(message):
             text = payload.decode(part.get_content_charset() or "utf-8", errors="replace")
             if mime == "text/html":
                 soup = BeautifulSoup(text, "html.parser")
-                for tag in soup.select("blockquote, .gmail_quote, style, script"):
+                for tag in soup.select("style, script" if forwarded else "blockquote, .gmail_quote, style, script"):
                     tag.decompose()
                 for tag in soup.select("br"):
                     tag.replace_with("\n")
                 for tag in soup.select("p, div"):
+                    if forwarded:
+                        tag.insert_before("\n")
                     tag.append("\n")
                 text = soup.get_text()
             # Apple Mail can put a BOM in its own div before the visible greeting.
             text = re.sub(r"[\ufeff\u200b\u2060\u200e\u200f]", "", text)
             lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+            if forwarded:
+                for index, line in enumerate(lines):
+                    if re.match(r"^(Hi|Hello|Dear|Hey|Good morning|Good afternoon)\b", line, re.I):
+                        return lines[index:]
+                continue
             if lines:
                 return lines
     return []
@@ -782,7 +823,10 @@ def sent_followup_details(original, lead):
     subject = str(email.header.make_header(email.header.decode_header(original.get("Subject", "")))).strip()
     if not subject:
         return None
-    lines = _sent_opening(original)
+    forwarded = _forwarded_campaign(original)
+    if forwarded and forwarded["forwarded_lead"] != lead.get("id"):
+        return None
+    lines = _sent_opening(original, forwarded=bool(forwarded))
     opening = " ".join(lines[:4])
     greeting = re.match(r"^(?:Hi|Hello|Hey|Dear|Good morning|Good afternoon)\b[^,!?]{0,100}[,!](?=\s|$)", lines[0] if lines else "", re.I)
     salutation = greeting[0] if greeting else ""
@@ -813,6 +857,9 @@ def find_followup_original(lead):
     thread_id = resource["threadId"]
     thread = _execute_with_retry(service.users().threads().get(userId="me", id=thread_id, format="minimal"))
     messages = thread.get("messages", [])
+    from src.reply_schedule import state
+    automated = state(lead).get("ids", [])
+    messages = [m for m in messages if m["id"] not in automated or "SENT" in m.get("labelIds", [])]
     if len(messages) != 1 or messages[0]["id"] != ids[0] or "SENT" not in messages[0].get("labelIds", []):
         return thread_id, None
     msg = _message_from_gmail_resource(resource)

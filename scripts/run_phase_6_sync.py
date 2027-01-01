@@ -33,6 +33,7 @@ from gspread.utils import rowcol_to_a1
 
 from src import config, sheets, gmail_client
 from src.followup_schedule import due_date
+from src import reply_schedule, resend
 
 logging.basicConfig(
     level=logging.INFO,
@@ -46,7 +47,7 @@ MANUAL_CONTACT_FORM_LAST_ACTION = "manual_contact_form_submitted"
 # ─── Bounce detection ──────────────────────────────────────────────────
 # Sender patterns that indicate this is a bounce, not a human reply.
 BOUNCE_SENDER_PATTERNS = re.compile(
-    r"(mailer-daemon|postmaster|mail-daemon|noreply|no-reply)@",
+    r"(mailer-daemon|postmaster|mail-daemon)@",
     re.IGNORECASE,
 )
 
@@ -125,13 +126,19 @@ def _is_bounce(from_email: str, subject: str) -> bool:
 
 def _is_auto_reply(reply: gmail_client.InboxReply) -> bool:
     """True for out-of-office / automatic responses that should not alter lead status."""
-    if AUTO_REPLY_SUBJECT_RE.search(reply.subject or ""):
+    body = reply_schedule.new_text(reply)
+    if any(pattern.search(body) for _, pattern in DNC_REPLY_PATTERNS):
+        return False
+    if re.match(r"^(?:yes\b|no\b|please send|i(?:'m| am) interested)", body, re.I):
+        return False
+    if reply.auto_submitted:
         return True
-    body = f"{reply.snippet or ''}\n{reply.body or ''}".lower()
-    return bool(
-        re.search(r"\b(i am|i'm|we are|we're) (currently )?(out of|away from) (the )?office\b", body)
-        or re.search(r"\bautomatic reply\b", body)
-    )
+    subject = reply.subject or ""
+    if re.match(r"^re:", subject, re.I) and AUTO_REPLY_SUBJECT_RE.search(subject):
+        return False
+    return bool(AUTO_REPLY_SUBJECT_RE.search(subject)
+                or re.match(r"^(?:school|office) (?:is )?closed (?:for|until|through)\b", subject, re.I)
+                or re.match(r"^(?:automatic reply|(?:i am|i'm|we are|we're) (?:currently )?(?:out of|away from) (?:the )?office)\b", body, re.I))
 
 
 def _unquoted_reply_text(reply: gmail_client.InboxReply) -> str:
@@ -368,6 +375,8 @@ def _build_followup_message_map(
 
     result_map: dict[str, str] = {}
     for sm in sent_messages:
+        if sm.forwarded_lead:
+            continue
         candidates = [sm.in_reply_to] + list(sm.references or [])
         for replied_to in candidates:
             if sm.message_id and replied_to and replied_to in original_message_ids:
@@ -415,6 +424,13 @@ def _fetch_unthreaded_bounces(since_days: int) -> list[dict]:
 
 # ─── Main ──────────────────────────────────────────────────────────────
 
+def _write_changes(ws, lead, col, changes):
+    ws.batch_update([
+        {"range": rowcol_to_a1(lead["_row_idx"], col[field] + 1), "values": [[value]]}
+        for field, value in changes.items() if field in col
+    ], value_input_option="RAW")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dry-run", action="store_true")
@@ -454,7 +470,7 @@ def main():
     by_id = {}
     for lead in leads_list:
         by_id.setdefault(lead.get("id", ""), []).append(lead)
-    for sm in sorted((m for m in sent_msgs if m.template_key), key=lambda m: m.sent_at):
+    for sm in sorted((m for m in sent_msgs if m.template_key and not m.forwarded_lead), key=lambda m: m.sent_at):
         matches = by_id.get(sm.lead_id, [])
         if len(matches) != 1:
             logger.warning("Skipping ambiguous or missing lead %s for sent template %s", sm.lead_id, sm.template_key)
@@ -474,7 +490,7 @@ def main():
     follow_up_message_map = _build_followup_message_map(sent_msgs, original_message_ids)
 
     for sm in sent_msgs:
-        if sm.template_key:
+        if sm.template_key or sm.forwarded_lead:
             continue
         candidates = by_email.get(sm.to_email.lower(), [])
         if not candidates:
@@ -555,6 +571,40 @@ def main():
     logger.info("Fetching inbox replies from Gmail (last %d days)...", args.since_days)
     replies = gmail_client.fetch_inbox_replies(since_days=args.since_days, include_all=True)
     logger.info("  %d inbox messages found", len(replies))
+    unthreaded = _fetch_unthreaded_bounces(args.since_days)
+    forwards = {}
+    for sm in sent_msgs:
+        if sm.forwarded_lead:
+            forwards.setdefault(sm.forwarded_lead, []).append(sm)
+    bounced_ids = {r.in_reply_to for r in replies if _is_bounce(r.from_email, r.subject)}
+    failed_addresses = {b["recipient"].lower() for b in unthreaded}
+    occupied = set(_index_leads_by_email(fresh_rows))
+    for lead in fresh_rows:
+        key = lead.get("id")
+        if key not in forwards or len(by_id.get(key, [])) != 1:
+            continue
+        old_id = lead.get("sent_message_id")
+        changes = resend.corrected_send(lead, forwards[key], bounced_ids, failed_addresses, occupied)
+        if not changes:
+            continue
+        # A real reply to either attempt always wins over a retry.
+        if any(not _is_bounce(r.from_email, r.subject) and not _is_auto_reply(r)
+               and old_id in [r.in_reply_to, *r.references] for r in replies):
+            continue
+        if not args.dry_run:
+            _write_changes(leads_ws, lead, col, changes)
+        message_id_to_lead.pop(old_id, None)
+        lead.update(changes)
+        occupied.add(lead["best_email"])
+        message_id_to_lead[lead["sent_message_id"]] = lead
+        logger.info("Recovered corrected send for %s", key)
+    by_email = _index_leads_by_email(fresh_rows)
+    previous_attempts = {}
+    for lead in fresh_rows:
+        for line in lead.get("notes", "").splitlines():
+            if line.startswith("Bounced recipient ") and " | " in line:
+                previous_attempts[line.split(" | ")[1]] = lead
+
     # Build fallback index keyed by sender email. Normal replies can only fall
     # back to status=sent. Clear DNC replies may also upgrade a unique status=
     # replied row when the message still has campaign context.
@@ -572,7 +622,15 @@ def main():
     handled_recipients: set[str] = set()
     handled_reply_leads: set[str] = set()
 
-    for reply in replies:
+    # Explicit opt-outs take priority, then human replies, then delivery notices.
+    def priority(r):
+        if _is_bounce(r.from_email, r.subject):
+            return 2
+        if _is_auto_reply(r):
+            return 3
+        return 0 if _classify_dnc_reply(r) else 1
+
+    for reply in sorted(replies, key=priority):
         is_bounce = _is_bounce(reply.from_email, reply.subject)
         dnc_reason = "" if is_bounce else _classify_dnc_reply(reply)
 
@@ -582,6 +640,11 @@ def main():
                 if ref in message_id_to_lead:
                     matched_lead = message_id_to_lead[ref]
                     break
+        if not matched_lead and not is_bounce and not _is_auto_reply(reply):
+            for ref in [reply.in_reply_to, *reply.references]:
+                if ref and ref in previous_attempts:
+                    matched_lead = previous_attempts[ref]
+                    break
         # Fallback: sender-email match when thread headers are missing/broken.
         # Keep non-DNC fallback narrow. For DNC upgrades, allow an existing
         # replied row only if this still clearly belongs to our campaign.
@@ -590,7 +653,7 @@ def main():
             eligible_fallbacks = []
             for lead in fallback_candidates:
                 lead_status = str(lead.get("status", "")).strip()
-                if lead_status == "sent" and _fallback_reply_match_allowed(reply):
+                if lead_status == "sent" and (_fallback_reply_match_allowed(reply) or _is_auto_reply(reply)):
                     eligible_fallbacks.append(lead)
                 elif (
                     lead_status == "replied"
@@ -608,12 +671,18 @@ def main():
             continue
 
         if not is_bounce and _is_auto_reply(reply):
-            logger.info("  auto-reply ignored: %s from %s",
-                        matched_lead.get("name", ""), reply.from_email)
+            if (matched_lead.get("sent_message_id") in [reply.in_reply_to, *reply.references]
+                    or (not reply.in_reply_to and not reply.references)):
+                changes = reply_schedule.auto_updates(matched_lead, reply)
+                if changes:
+                    if not args.dry_run:
+                        _write_changes(leads_ws, matched_lead, col, changes)
+                    matched_lead.update(changes)
+                    logger.info("Automatic reply for %s: %s", matched_lead.get("name"), changes["follow_up_at"] or "needs date review")
             continue
 
         cur_status = matched_lead.get("status", "")
-        if cur_status in ("bounced", "do_not_contact"):
+        if cur_status == "do_not_contact" or (cur_status == "bounced" and is_bounce):
             continue
         if cur_status == "replied" and not dnc_reason:
             continue
@@ -716,7 +785,7 @@ def main():
     # or that thread but to message IDs we no longer have. Matches by
     # recipient email extracted from the bounce body.
     logger.info("Scanning inbox for unthreaded bounces (last %d days)...", args.since_days)
-    unthreaded = _fetch_unthreaded_bounces(args.since_days)
+
     logger.info("  %d unthreaded bounce candidates", len(unthreaded))
 
     unthreaded_bounce_updates = 0

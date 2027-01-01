@@ -34,7 +34,7 @@ from gspread.utils import rowcol_to_a1
 
 from scripts import audit_drafts
 from src import contact_evidence, config, sheets, drafter, gmail_client, brand_guard, website_mocks
-from src import followup_schedule
+from src import followup_schedule, reply_schedule
 from src.name_cleaner import clean_school_name
 
 logging.basicConfig(
@@ -188,9 +188,15 @@ def _collect_due_leads(col: dict, all_rows: list[list[str]]) -> list[dict]:
             continue  # follow-up already sent
         if _followup_already_handled(row[col["last_action"]]):
             continue  # follow-up draft exists or was deliberately skipped
-        if not followup_schedule.eligible(row[col["sent_at"]], row[col["follow_up_at"]], run_day):
-            continue
         lead = {h: row[idx] for h, idx in col.items() if idx < len(row)}
+        if lead.get("replied_at") or lead.get("do_not_contact_reason"):
+            continue
+        if not followup_schedule.eligible(lead["sent_at"], lead["follow_up_at"], run_day):
+            exception = reply_schedule.state(lead)
+            if not (exception.get("due") == lead["follow_up_at"] == run_day.isoformat()
+                    and exception.get("ids")
+                    and reply_schedule.minimum_met(lead, run_day)):
+                continue
         lead["_row_idx"] = i
         due.append(lead)
     due.sort(key=lambda l: l.get("sent_at", ""))
