@@ -7,6 +7,10 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
+WIX_ANNUAL_RANGE = "$200–350"
+WIX_PRICING_SOURCE = "https://www.wix.com/pricing"
+WIX_PRICING_VERIFIED = "2026-12-16"
+
 # Load .env from project root
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
@@ -132,8 +136,9 @@ DEFAULT_DAILY_EMAIL_CAP = int(os.getenv("DEFAULT_DAILY_EMAIL_CAP", "20"))
 WORKING_HOURS_START = int(os.getenv("WORKING_HOURS_START", "9"))
 WORKING_HOURS_END = int(os.getenv("WORKING_HOURS_END", "17"))
 TIMEZONE = os.getenv("TIMEZONE", "America/Los_Angeles")
-HOME_ZIP = os.getenv("HOME_ZIP", "90045")
-LOCAL_ZIP_PREFIXES = [*range(900, 919), 926, 927, 928, 930, 931]
+HOME_ZIP = os.getenv("HOME_ZIP", "").strip() or "90045"
+LOCAL_VISIT_MAX_MILES = _int_env("LOCAL_VISIT_MAX_MILES", 30, min_value=1)
+REGIONAL_MAX_MILES = _int_env("REGIONAL_MAX_MILES", 100, min_value=LOCAL_VISIT_MAX_MILES)
 ACTIVE_OUTREACH_START_DATE = os.getenv("ACTIVE_OUTREACH_START_DATE", "2026-07-29")
 
 

@@ -148,9 +148,9 @@ def test_category_mapping(category, expected):
 
 
 @pytest.mark.parametrize("zip_code,expected", [
-    ("90012", True), ("92614", True), ("93001", True), ("94105", False), ("10001", False),
+    ("90012", True), ("92614", False), ("93001", False), ("94105", False), ("10001", False),
     ("", False), (None, False), ("9001", False), ("90012-1234", True), ("90012xxxx", False),
-    ("91901", False), ("91801", True), ("92801", True), ("93101", True), ("foo90012", False),
+    ("91901", False), ("91801", True), ("92801", True), ("93101", False), ("foo90012", False),
 ])
 def test_locality(zip_code, expected):
     assert drafter.is_local(zip_code) == expected
@@ -310,3 +310,23 @@ def test_apple_mail_followup_preserves_visible_greeting(templates):
     assert gmail_client.sent_followup_details(message, lead).greeting == "Hi there,"
     message.get_payload(1).set_content("Unexpected preheader<br>Hi Michelle,", subtype="html")
     assert gmail_client.sent_followup_details(message, lead) is None
+
+
+@pytest.mark.parametrize("zipcode,phrase,visit", [
+    ("90045","based here in LA",True), ("92614","based in Southern California",False),
+    ("78701","based in Los Angeles",False), ("", "", False),
+])
+def test_location_wording_and_tracking(templates, zipcode, phrase, visit):
+    lead = dict(id="tier", name="Oak School", zip=zipcode, category="daycare",
+                enrollment_method="email", template_key="preschool__email")
+    initial = drafter.render_email(lead)
+    follow = drafter.render_follow_up(lead)
+    assert phrase in initial.html_body
+    assert ("stop by" in follow.html_body) == visit
+    assert ("video call" in follow.html_body) != visit
+    for draft in (initial, follow):
+        if not zipcode:
+            assert all(s not in draft.html_body for s in ("Los Angeles", "in LA", "Southern California", "Pontora, ."))
+        msg = gmail_client.build_message("test@example.org", draft.subject, draft.html_body)
+        assert gmail_client._sent_attribution(msg) == dict(
+            template_key=draft.template_id, lead_id="tier", is_local=visit)

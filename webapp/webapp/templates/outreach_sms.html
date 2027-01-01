@@ -1,0 +1,610 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Outreach SMS composer</h2>
+
+<p><a href="/outreach-sms/saved">View saved texts</a></p>
+{% set details = request.query_params %}
+{% set location = [details.get('city'), details.get('state'), details.get('zip')]|select|join(' ') %}
+<div class="outreach-layout">
+<form class="add-lead-form" id="sms-form" onsubmit="return false;">
+  <fieldset>
+    <legend>Lead details</legend>
+    {% if details.get('name') %}
+    <p>{{ location }} {{ details.get('website', '') }}
+      <a href="https://www.google.com/search?{{ {'q': details.get('name') ~ ' ' ~ location}|urlencode }}" target="_blank" rel="noopener noreferrer">Search Google for this school ↗</a>
+    </p>
+    {% endif %}
+
+    <label>
+      Business / school name <span class="required">*</span>
+      <input type="text" id="sms-business-name" value="{{ details.get('name', '') }}" placeholder="e.g. Mosaïque Dance Company" autocomplete="off">
+    </label>
+
+    <label>
+      Owner / contact name <span class="muted" style="font-weight:400;">(optional — falls back to "Hi there!" if left blank)</span>
+      <input type="text" id="sms-contact-name" value="{{ details.get('owner', '') }}" placeholder="e.g. Stefanya" autocomplete="off">
+    </label>
+
+    <label>
+      Phone number
+      <input type="tel" id="sms-phone" value="{{ details.get('phone', '') }}" placeholder="For the Copy Phone button below" autocomplete="off">
+    </label>
+
+    <label>
+      Business type <span class="muted" style="font-weight:400;">(optional — e.g. "independent teachers", "preschools" — falls back to a generic phrase if left blank)</span>
+      <input type="text" id="sms-business-type" value="{{ business_type }}" placeholder="e.g. independent teachers" autocomplete="off">
+    </label>
+
+    <label>School ZIP <span class="muted">(optional · adjusts location and meeting offer)</span>
+      <input type="text" id="school-zip" value="{{ school_zip }}" placeholder="ZIP or ZIP+4" autocomplete="off">
+    </label>
+
+    <label>Outreach reason
+      <select id="outreach-reason">
+        {% for key, label in reasons.items() %}
+        <option value="{{ key }}" {% if key == 'general' %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div id="transition-field" hidden>
+      <label>Custom transition (optional)<textarea id="custom-transition" rows="2"></textarea></label>
+    </div>
+    <label>Specific observation
+      <textarea id="sms-observation" rows="3" placeholder="I really liked the photos from your recent recital."></textarea>
+      <span class="muted">Write something you genuinely noticed about this business. A specific, personal observation makes the message feel more human.</span>
+    </label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Message style</legend>
+    <div class="sms-tone-options">
+      {% for tone in tone_options %}
+        <label class="sms-tone-choice">
+          <input type="radio" name="sms-tone" value="{{ tone.value }}" {% if tone.value == default_tone %}checked{% endif %}>
+          {{ tone.label }}
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Optional points</legend>
+    <small id="point-note" role="status">Choose up to three for a text message.</small>
+    <div class="sms-optional-points">
+      {% for point in optional_points %}
+        <label class="sms-optional-choice">
+          <input type="checkbox" class="sms-option-checkbox" value="{{ point.value }}" {% if point.value == "sbmc" and suggest_sbmc %}checked{% endif %}>
+          {{ point.label }}
+        </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+</form>
+
+<section class="outreach-preview">
+  <div class="outreach-toggle" role="group" aria-label="Message format">
+    <button type="button" id="show-text" aria-pressed="true">Text message</button>
+    <button type="button" id="show-email" aria-pressed="false">Email</button>
+  </div>
+  <form hidden id="email-panel" onsubmit="return false">
+    <label for="recipient">Email address</label>
+    <div class="copy-row"><input type="email" id="recipient" value="{{ recipient }}" placeholder="Optional"><button type="button" data-copy="recipient">Copy address</button></div>
+    <label for="email-subject">Subject</label>
+    <select id="subject-choices" aria-label="Suggested subjects" style="width:100%;padding:8px;font:inherit"></select>
+    <div class="copy-row"><input id="email-subject" name="subject"><button type="button" data-copy="email-subject">Copy subject</button></div>
+    <label><input type="checkbox" name="demo" {% if not details.get('lead_id') %}disabled{% endif %}> Include demo video</label>
+    {% if not details.get('lead_id') %}<small>Open a school from Review to generate its tracked link.</small>{% endif %}
+    <div id="demo-feedback" role="status"></div>
+    <div class="email-paper">
+      <textarea name="body" aria-label="Email message" rows="10" placeholder="Enter the school name and your observation, or write your email here."></textarea>
+      <div id="demo-preview" hidden>Tracked link (preview only)<br><a target="_blank" rel="noopener noreferrer"></a></div>
+
+    </div>
+    <div class="sms-output-actions">
+      <button type="button" id="copy-email" class="btn-primary">Copy email message</button>
+      {% if details.get('lead_id') %}
+      <button type="button" id="mark-emailed">Mark as emailed</button>
+      {% endif %}
+      <button type="button" id="rebuild-email">Regenerate</button>
+    </div>
+    <span role="status" id="email-feedback"></span>
+  </form>
+<div id="text-panel">
+<div class="sms-output-section">
+  <div class="sms-output-head">
+    <label for="sms-generated-message"><strong>Generated message</strong></label>
+    <span class="status-tag" id="sms-status-tag">Natural</span>
+    <span class="muted" id="sms-length-note" style="font-size: 12px;">0 characters</span>
+  </div>
+  <textarea id="sms-generated-message" rows="7" placeholder="Fill in the fields above — your message builds here automatically. You can edit it freely before copying; it won't be overwritten while you're editing it."></textarea>
+  <div class="sms-output-actions">
+    <button type="button" id="save-later" class="btn-primary">Save for later</button>
+    <button type="button" id="sms-messages">Open in Messages</button>
+    {% if details.get('lead_id') %}
+    <button type="button" id="mark-texted" data-id="{{ details.get('lead_id') }}">Mark as texted</button>
+    {% endif %}
+    <span id="sms-handoff" role="status"></span>
+    <button type="button" class="btn-secondary-action" id="sms-copy-message-btn">Copy message</button>
+    <button type="button" class="btn-secondary-action" id="sms-copy-phone-btn">Copy phone</button>
+    <button type="button" class="btn-secondary-action" id="sms-reset-btn">Clear / Reset</button>
+  </div>
+  <p class="muted" id="sms-edited-note" style="font-size: 12px;" hidden>
+    You've edited this message by hand, so it won't auto-update anymore. Use Clear / Reset to start over.
+  </p>
+</div>
+
+</div>
+</section>
+</div>
+<script>
+(function () {
+  var COMPOSE_URL = "/outreach-sms/compose";
+  var DEBOUNCE_MS = 300;
+
+  var businessInput = document.getElementById('sms-business-name');
+  var contactInput = document.getElementById('sms-contact-name');
+  var phoneInput = document.getElementById('sms-phone');
+  const schoolZip = document.getElementById('school-zip');
+  var businessTypeInput = document.getElementById('sms-business-type');
+  var observationInput = document.getElementById('sms-observation');
+  var toneInputs = document.querySelectorAll('input[name="sms-tone"]');
+  var optionCheckboxes = document.querySelectorAll('.sms-option-checkbox');
+
+  var messageBox = document.getElementById('sms-generated-message');
+  var statusTag = document.getElementById('sms-status-tag');
+  var lengthNote = document.getElementById('sms-length-note');
+  var editedNote = document.getElementById('sms-edited-note');
+
+  var userEditedMessage = false;
+  var suppressDirtyFlag = false;
+  var debounceTimer = null;
+
+  function currentTone() {
+    for (var i = 0; i < toneInputs.length; i++) {
+      if (toneInputs[i].checked) return toneInputs[i].value;
+    }
+    return "{{ default_tone }}";
+  }
+
+  function checkedOptionValues() {
+    var values = [];
+    optionCheckboxes.forEach(function (box) {
+      if (box.checked) values.push(box.value);
+    });
+    return values;
+  }
+
+  function setStatusTagClass(status) {
+    statusTag.classList.remove('status-sms-natural', 'status-sms-getting-long', 'status-sms-too-salesy');
+    if (status === 'Getting long') statusTag.classList.add('status-sms-getting-long');
+    else if (status === 'Too salesy') statusTag.classList.add('status-sms-too-salesy');
+    else statusTag.classList.add('status-sms-natural');
+  }
+
+  function hasAnyContent() {
+    return businessInput.value.trim() || observationInput.value.trim() || contactInput.value.trim() || checkedOptionValues().length || reason.value !== 'general';
+  }
+
+  const reason = document.getElementById('outreach-reason');
+  const custom = document.getElementById('custom-transition');
+  const transitionField = document.getElementById('transition-field');
+  const pointNote = document.getElementById('point-note');
+  const wixBoxes = Array.from(optionCheckboxes).filter(box => ['wix_free', 'wix_paid'].includes(box.value));
+  // Resolve the choice before the form's bubbling email preview listener.
+  wixBoxes.forEach(box => box.addEventListener('input', () => {
+    if (box.checked) wixBoxes.forEach(other => {
+      if (other !== box) other.checked = false;
+    });
+  }));
+  function updateLimit() {
+    const count = checkedOptionValues().length;
+    const limit = {{ sms_limit }};
+    const over = email.hidden && count > limit;
+    optionCheckboxes.forEach(box => {
+      const canSwap = wixBoxes.includes(box) && wixBoxes.some(other => other.checked);
+      box.disabled = email.hidden && count >= limit && !box.checked && !canSwap;
+    });
+    pointNote.textContent = over ? 'Deselect points until three remain to preview your text. All selections are still available in Email.' :
+      email.hidden ? 'Choose up to three for a text message.' : 'Choose any combination for email, with one Wix option at most.';
+    document.querySelector('#text-panel .sms-output-section').hidden = over;
+    return over;
+  }
+  const email = document.getElementById('email-panel');
+  const fields = email.elements;
+  const feedbackEmail = document.getElementById('email-feedback');
+  const copyEmail = document.getElementById('copy-email');
+  const textButton = document.getElementById('show-text');
+  const emailButton = document.getElementById('show-email');
+  const demoPreview = document.getElementById('demo-preview');
+  const demoAnchor = demoPreview.querySelector('a');
+  const demoFeedback = document.getElementById('demo-feedback');
+  let emailEdited = false;
+  let revision = 0;
+  let demoUrl = '';
+  let loadingDemo = false;
+
+  function resizeBody() {
+    fields.body.style.height = 'auto';
+    fields.body.style.height = fields.body.scrollHeight + 4 + 'px';
+  }
+  function switchMode(isEmail) {
+    email.hidden = !isEmail;
+    document.getElementById('text-panel').hidden = isEmail;
+    textButton.setAttribute('aria-pressed', String(!isEmail));
+    emailButton.setAttribute('aria-pressed', String(isEmail));
+    updateLimit();
+    if (!isEmail) updatePreview();
+    if (isEmail && !emailEdited) refreshEmail();
+    if (isEmail) resizeBody();
+  }
+  emailButton.onclick = () => switchMode(true);
+  textButton.onclick = () => switchMode(false);
+  const linkLabel = 'quick two-minute video';
+  const demoSentence = 'Here’s a ' +
+    linkLabel + ' if you’d like to see how it works.';
+  function syncDemo() {
+    let body = fields.body.value;
+    if (fields.demo.checked && !body.includes(linkLabel)) {
+      const paragraphs = body.split('\n\n');
+      paragraphs.splice(Math.max(1, paragraphs.length - 2), 0, demoSentence);
+      fields.body.value = paragraphs.join('\n\n');
+    } else if (!fields.demo.checked) {
+      fields.body.value = body.replace(demoSentence + '\n\n', '').replace(demoSentence, '').trimEnd();
+    }
+    resizeBody();
+  }
+  fields.demo.onchange = async () => {
+    syncDemo();
+    demoPreview.hidden = !fields.demo.checked || !demoUrl;
+    demoFeedback.textContent = '';
+    if (!fields.demo.checked || demoUrl || loadingDemo) return;
+    loadingDemo = true;
+    demoFeedback.textContent = 'Getting the tracked link…';
+    try {
+      const data = new FormData();
+      data.set('lead_id', {{ details.get('lead_id', '')|tojson }});
+      demoUrl = (await postEmail('demo-link', data)).url;
+      demoAnchor.href = demoAnchor.textContent = demoUrl;
+      demoPreview.hidden = !fields.demo.checked;
+      demoFeedback.textContent = '';
+    } catch (error) {
+      if (fields.demo.checked) demoFeedback.textContent = error.message;
+      fields.demo.checked = false;
+      syncDemo();
+    } finally {
+      loadingDemo = false;
+    }
+  };
+  const choices = document.getElementById('subject-choices');
+  let customSubject = false;
+  choices.onchange = () => {
+    customSubject = false;
+    fields.subject.value = choices.value;
+  };
+  fields.subject.oninput = () => {
+    customSubject = true;
+    choices.selectedIndex = -1;
+  };
+  fields.body.oninput = () => {
+    emailEdited = true;
+    revision++;
+    copyEmail.disabled = false;
+    feedbackEmail.textContent = '';
+    resizeBody();
+  };
+  async function postEmail(path, data) {
+    const response = await fetch('/outreach-sms/' + path, {method:'POST', body:data});
+    const result = await response.json();
+    if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Check the required fields.');
+    return result;
+  }
+  async function refreshEmail() {
+    const current = ++revision;
+    copyEmail.disabled = true;
+    const data = new FormData();
+    data.set('business_name', businessInput.value);
+    data.set('contact_name', contactInput.value);
+    data.set('zip_code', schoolZip.value);
+    data.set('business_type', businessTypeInput.value);
+    data.set('reason', reason.value);
+    data.set('custom_transition', custom.value);
+    data.set('observation', observationInput.value);
+    data.set('tone', currentTone());
+    checkedOptionValues().forEach(value => data.append('options', value));
+    feedbackEmail.textContent = 'Preparing email…';
+    try {
+      const result = await postEmail('email-preview', data);
+      if (current !== revision) return;
+      copyEmail.disabled = false;
+      const selected = choices.selectedIndex;
+      choices.replaceChildren(...result.subjects.map(subject => new Option(subject, subject)));
+      choices.selectedIndex = customSubject ? -1 : Math.max(0, selected);
+      if (!customSubject) fields.subject.value = choices.value;
+      fields.body.value = result.body;
+      syncDemo();
+      resizeBody();
+      feedbackEmail.textContent = '';
+    } catch (error) {
+      if (current === revision) feedbackEmail.textContent = error.message;
+    }
+  }
+  document.getElementById('rebuild-email').onclick = () => {
+    if (emailEdited && !confirm('Replace your edited message with a new draft?')) return;
+    emailEdited = false;
+    refreshEmail();
+  };
+  document.getElementById('sms-form').addEventListener('input', () => {
+    if (email.hidden) return;
+    if (emailEdited) feedbackEmail.textContent = 'Regenerate to apply changes from above.';
+    else refreshEmail();
+  });
+  async function copyValue(button, value) {
+    if (!value.trim()) {
+      feedbackEmail.textContent = 'Enter a value to copy first.';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(value);
+      feedbackEmail.textContent = '';
+      flash(button, 'Copied!');
+    } catch {
+      window.prompt('Copy with ⌘C or Ctrl+C', value);
+    }
+  }
+  email.querySelectorAll('[data-copy]').forEach(button => {
+    button.onclick = () => copyValue(button, document.getElementById(button.dataset.copy).value);
+  });
+  copyEmail.onclick = async () => {
+    const body = fields.body.value.trim();
+    if (!body) return;
+    const message = body;
+    if (!fields.demo.checked) return copyValue(copyEmail, message);
+    if (!demoUrl) {
+      demoFeedback.textContent = 'Wait for the link to load before copying.';
+      return;
+    }
+    const pos = message.indexOf(linkLabel);
+    if (pos < 0) {
+      demoFeedback.textContent = 'Restore “quick two-minute video” or deselect the demo before copying.';
+      return;
+    }
+    const before = message.slice(0, pos);
+    const after = message.slice(pos + linkLabel.length);
+    const plain = before + linkLabel + ' (' + demoUrl + ')' + after;
+    const container = document.createElement('div');
+    const anchor = document.createElement('a');
+    anchor.href = demoUrl;
+    anchor.textContent = linkLabel;
+    container.append(before, anchor, after);
+    const html = container.innerHTML.replace(/\n/g, '<br>');
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], {type: 'text/html'}),
+        'text/plain': new Blob([plain], {type: 'text/plain'})
+      })]);
+      flash(copyEmail, 'Copied!');
+      demoFeedback.textContent = '';
+    } catch {
+      await copyValue(copyEmail, plain);
+      demoFeedback.textContent = 'Rich text unavailable. The plain text includes the full link.';
+    }
+  };
+
+  let smsRevision = 0;
+  function updatePreview() {
+    const current = ++smsRevision;
+    if (updateLimit() || !email.hidden || userEditedMessage) return;
+
+    if (!hasAnyContent()) {
+      suppressDirtyFlag = true;
+      messageBox.value = '';
+      statusTag.textContent = 'Natural';
+      setStatusTagClass('Natural');
+      lengthNote.textContent = '0 characters';
+      suppressDirtyFlag = false;
+      return;
+    }
+
+    var body = new FormData();
+    body.append('business_name', businessInput.value);
+    body.append('contact_name', contactInput.value);
+    body.append('reason', reason.value);
+    body.append('custom_transition', custom.value);
+    body.append('observation', observationInput.value);
+    body.append('tone', currentTone());
+    body.append('zip_code', schoolZip.value);
+    body.append('business_type', businessTypeInput.value);
+    checkedOptionValues().forEach(function (value) { body.append('options', value); });
+
+    fetch(COMPOSE_URL, { method: 'POST', body: body })
+      .then(function (resp) { return resp.json(); })
+      .then(function (data) {
+        if (current !== smsRevision || userEditedMessage || !data.message) return;
+        suppressDirtyFlag = true;
+        messageBox.value = data.message;
+        statusTag.textContent = data.status;
+        setStatusTagClass(data.status);
+        lengthNote.textContent = data.length + ' characters';
+        suppressDirtyFlag = false;
+      })
+      .catch(function () { /* best-effort live preview; typing continues either way */ });
+  }
+
+  function scheduleUpdate() {
+    window.clearTimeout(debounceTimer);
+    debounceTimer = window.setTimeout(updatePreview, DEBOUNCE_MS);
+  }
+
+  reason.onchange = () => {
+    transitionField.hidden = reason.value !== 'custom';
+    updatePreview();
+  };
+  [businessInput, contactInput, schoolZip, businessTypeInput, observationInput, custom].forEach(function (el) {
+    el.addEventListener('input', scheduleUpdate);
+  });
+  toneInputs.forEach(function (el) { el.addEventListener('change', updatePreview); });
+  optionCheckboxes.forEach(function (el) {
+    el.addEventListener('change', function () {
+      updatePreview();
+    });
+  });
+
+  messageBox.addEventListener('input', function () {
+    if (suppressDirtyFlag) return;
+    userEditedMessage = true;
+    const size = Array.from(messageBox.value).length;
+    lengthNote.textContent = size + ' characters';
+    statusTag.textContent = size > 550 ? 'Too salesy' : size > 450 ? 'Getting long' : 'Natural';
+    setStatusTagClass(statusTag.textContent);
+    editedNote.hidden = false;
+  });
+
+  document.getElementById('save-later').addEventListener('click', async function () {
+    const params = new URLSearchParams(location.search);
+    const source = params.get('lead_id') ? 'lead:' + params.get('lead_id') :
+      params.get('school_id') ? 'school:' + params.get('school_id') : 'manual';
+    const data = new URLSearchParams({source, name: businessInput.value, phone: phoneInput.value, body: messageBox.value});
+    this.disabled = true;
+    try {
+      const reply = await fetch('/outreach-sms/saved', {method: 'POST', body: data});
+      if (!reply.ok) {
+        const error = await reply.json();
+        throw new Error(typeof error.detail === 'string' ? error.detail : 'Enter a school name, phone number, and draft.');
+      }
+      if (params.get('lead_id')) {
+        localStorage.setItem('pontora-review-changed', JSON.stringify([params.get('lead_id'), Date.now()]));
+      }
+      location.assign('/outreach-sms/saved');
+    } catch (error) {
+      document.getElementById('sms-handoff').textContent = error.message;
+      this.disabled = false;
+    }
+  });
+  var markButton = document.getElementById('mark-texted');
+  const markEmail = document.getElementById('mark-emailed');
+  if (markEmail) markEmail.onclick = async () => {
+    const recipient = document.getElementById('recipient');
+    if (!recipient.value.trim() || !recipient.checkValidity()) {
+      feedbackEmail.textContent = 'Enter the address you emailed.';
+      recipient.focus();
+      return;
+    }
+    const data = new FormData();
+    data.set('lead_id', markButton.dataset.id);
+    data.set('recipient', recipient.value);
+    markEmail.disabled = markButton.disabled = true;
+    feedbackEmail.textContent = 'Updating Google Sheets…';
+    try {
+      await postEmail('mark-emailed', data);
+    } catch (error) {
+      feedbackEmail.textContent = error.message;
+      markEmail.disabled = markButton.disabled = false;
+      return;
+    }
+    document.getElementById('sms-messages').disabled = true;
+    document.getElementById('save-later').disabled = true;
+    markEmail.textContent = 'Marked as emailed';
+    feedbackEmail.textContent = 'Saved to Google Sheets and removed from Review.';
+    localStorage.setItem('pontora-emailed', JSON.stringify([markButton.dataset.id, Date.now()]));
+  };
+  if (markButton) markButton.addEventListener('click', async function () {
+    var feedback = document.getElementById('sms-handoff');
+    if (!phoneInput.value.trim()) {
+      feedback.textContent = 'Enter the number you texted.';
+      phoneInput.focus();
+      return;
+    }
+    markButton.disabled = true;
+    var body = new FormData();
+    body.append('lead_id', markButton.dataset.id);
+    body.append('phone', phoneInput.value);
+    try {
+      var result = await fetch('/outreach-sms/mark-texted', {method: 'POST', body: body});
+      if (!result.ok) throw new Error();
+    } catch {
+      feedback.textContent = 'Could not confirm the update. Retry Mark as texted.';
+      markButton.disabled = false;
+      return;
+    }
+    document.getElementById('sms-messages').disabled = true;
+    markEmail.disabled = true;
+    markButton.textContent = 'Marked as texted';
+    feedback.textContent = 'Saved to the sheet and removed from the review queue.';
+    localStorage.setItem('pontora-texted', JSON.stringify([markButton.dataset.id, Date.now()]));
+  });
+
+  document.getElementById('sms-messages').addEventListener('click', async function () {
+    var feedback = document.getElementById('sms-handoff');
+    var number = phoneInput.value.trim().replace(/[().\s-]/g, '');
+    if (/^[0-9]{10}$/.test(number)) number = '+1' + number;
+    if (/^1[0-9]{10}$/.test(number)) number = '+' + number;
+    if (!/^\+[1-9][0-9]{7,14}$/.test(number)) {
+      feedback.textContent = 'Enter a valid phone number. Include the country code for international numbers.';
+      phoneInput.focus();
+      return;
+    }
+    if (!messageBox.value.trim()) {
+      feedback.textContent = 'Write a draft first.';
+      messageBox.focus();
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(messageBox.value);
+    } catch {
+      messageBox.select();
+      feedback.textContent = 'Copy the selected draft with ⌘C, then open Messages.';
+      return;
+    }
+    feedback.textContent = 'Draft copied. Paste with ⌘V in Messages, review, and send.';
+    window.location.href = 'sms:' + number + '?body=' + encodeURIComponent(messageBox.value);
+  });
+
+  document.getElementById('sms-copy-message-btn').addEventListener('click', function () {
+    var btn = this;
+    messageBox.select();
+    navigator.clipboard.writeText(messageBox.value).then(function () {
+      flash(btn, 'Copied!');
+    });
+  });
+
+  document.getElementById('sms-copy-phone-btn').addEventListener('click', function () {
+    var btn = this;
+    navigator.clipboard.writeText(phoneInput.value).then(function () {
+      flash(btn, 'Copied!');
+    });
+  });
+
+  document.getElementById('sms-reset-btn').addEventListener('click', function () {
+    if (markButton) { window.location.assign('/outreach-sms'); return; }
+    email.reset();
+    customSubject = false;
+    revision++;
+    emailEdited = false;
+    copyEmail.disabled = false;
+    fields.demo.onchange();
+    businessInput.value = '';
+    contactInput.value = '';
+    phoneInput.value = '';
+    schoolZip.value = '';
+    businessTypeInput.value = '';
+    observationInput.value = '';
+    reason.value = 'general';
+    custom.value = '';
+    transitionField.hidden = true;
+    toneInputs.forEach(function (el) { el.checked = (el.value === "{{ default_tone }}"); });
+    optionCheckboxes.forEach(function (el) { el.checked = false; });
+    userEditedMessage = false;
+    editedNote.hidden = true;
+    updatePreview();
+  });
+
+  function flash(btn, text) {
+    var original = btn.textContent;
+    btn.textContent = text;
+    window.setTimeout(function () { btn.textContent = original; }, 1500);
+  }
+
+  updatePreview();
+})();
+</script>
+{% endblock %}

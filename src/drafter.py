@@ -28,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass
 from urllib.parse import quote
 
-from src import config, sheets, website_mocks
+from src import config, sheets, website_mocks, outreach_location
 from src.name_cleaner import clean_school_name, is_form_label
 
 logger = logging.getLogger(__name__)
@@ -58,9 +58,7 @@ def saved_segment(key) -> str | None:
 
 
 def is_local(zip_code) -> bool:
-    value = str(zip_code or "").strip()
-    return bool(re.fullmatch(r"[0-9]{5}(?:-[0-9]{4})?", value)
-                and int(value[:3]) in config.LOCAL_ZIP_PREFIXES)
+    return outreach_location.tier(zip_code).visit
 
 
 @dataclass
@@ -347,9 +345,10 @@ def local_visit_claim_problem(lead: dict, body: str) -> str:
     return ""
 
 
-LOCAL_BASE = "based here in LA"
-REMOTE_BASE = "based in Los Angeles"
-LOCAL_OFFER = "And since I'm in LA too, I'm happy to stop by for 15 minutes if that's easier than email."
+LOCAL_BASE = outreach_location.Tier.LOCAL.value
+REMOTE_BASE = outreach_location.Tier.REMOTE.value
+LOCAL_OFFER = "I'm based in LA and happy to stop by for 15 minutes if that's easier than email."
+LEGACY_LOCAL_OFFER = "And since I'm in LA too, I'm happy to stop by for 15 minutes if that's easier than email."
 REMOTE_OFFER = "And if it's easier than email, I'm happy to do a quick 15-minute video call."
 
 
@@ -369,13 +368,13 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
             logger.warning("Skipping lead %r (%s): missing %s", lead_id, key, field)
             return None
 
-    local = is_local(lead.get("zip"))
+    tier = outreach_location.tier(lead.get("zip"))
     ctx = {
         "school_name": school,
         "owner_first_name": _greeting_name(lead.get("owner_name") or "") or "there",
         "lead_id": lead_id,
-        "based_in": LOCAL_BASE if local else REMOTE_BASE,
-        "meet_offer": LOCAL_OFFER if local else REMOTE_OFFER,
+        "based_in": tier.value,
+        "meet_offer": LOCAL_OFFER if tier.visit else REMOTE_OFFER,
         "category": str(lead.get("category") or "school").replace("_", " "),
         "brand_name": config.BRAND_NAME,
         "product_domain": config.PRODUCT_DOMAIN,
@@ -393,6 +392,10 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
         body_ctx["website_mock_addendum"] = website_mocks.render_followup_addendum(lead, addendum)
     subject = _render(tpl["subject"], ctx)
     body_template = tpl["body"]
+    if tier is outreach_location.Tier.UNKNOWN:
+        body_template = body_template.replace(", {{based_in}}", "").replace(" · Los Angeles", "")
+    if tier in (outreach_location.Tier.UNKNOWN, outreach_location.Tier.REGIONAL):
+        body_template = body_template.replace("schools in Southern California.", "schools today.")
     if follow_up and lead.get("sent_greeting"):
         body_template = body_template.replace("Hi {{owner_first_name}},", "{{sent_greeting}}", 1)
         body_ctx["sent_greeting"] = html.escape(lead["sent_greeting"])

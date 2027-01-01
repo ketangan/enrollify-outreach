@@ -548,6 +548,8 @@ def _sent_attribution(msg: email.message.Message) -> dict:
             and lead_id and local in ("yes", "no")):
         return dict(template_key=key, lead_id=lead_id, is_local=local == "yes")
 
+    from src.outreach_location import Tier
+
     # Gmail's editor can rebuild a draft and drop custom headers. Its campaign
     # links and the rendered location wording identify the same send.
     for part in msg.walk():
@@ -580,8 +582,14 @@ def _sent_attribution(msg: email.message.Message) -> dict:
                 local_phrase, remote_phrase = drafter.LOCAL_BASE, drafter.REMOTE_BASE
             else:
                 continue
-            if segment in drafter.CATEGORY_SEGMENTS.values() and (local_phrase in text) != (remote_phrase in text):
-                return dict(template_key=f"{segment}__{method}", lead_id=lead_id, is_local=local_phrase in text)
+            local_match = local_phrase in text
+            if method == "follow_up":
+                local_match |= drafter.LEGACY_LOCAL_OFFER in text
+            nonlocal_match = remote_phrase in text
+            if method != "follow_up":
+                nonlocal_match |= Tier.REGIONAL.value in text or "one of the co-founders of Pontora." in text
+            if segment in drafter.CATEGORY_SEGMENTS.values() and local_match != nonlocal_match:
+                return dict(template_key=f"{segment}__{method}", lead_id=lead_id, is_local=local_match)
     return {}
 
 

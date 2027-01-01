@@ -35,6 +35,8 @@ from webapp.webapp import (
     routes_in_progress,
     routes_leads,
     routes_review,
+    routes_outreach_sms,
+    routes_saved_texts,
     routes_site_generator,
 )
 
@@ -71,6 +73,8 @@ jobs_runner.cleanup_stale_jobs()
 app.include_router(routes_coverage.router)
 app.include_router(routes_leads.router)
 app.include_router(routes_review.router)
+app.include_router(routes_outreach_sms.router)
+app.include_router(routes_saved_texts.router)
 app.include_router(routes_in_progress.router)
 app.include_router(routes_click_log.router)
 app.include_router(routes_site_generator.router)

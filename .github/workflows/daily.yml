@@ -12,6 +12,11 @@ concurrency:
   group: daily-pontora-outreach
   cancel-in-progress: false
 
+env:
+  HOME_ZIP: ${{ vars.HOME_ZIP }}
+  LOCAL_VISIT_MAX_MILES: ${{ vars.LOCAL_VISIT_MAX_MILES }}
+  REGIONAL_MAX_MILES: ${{ vars.REGIONAL_MAX_MILES }}
+
 jobs:
   schedule-date:
     permissions:
@@ -171,7 +176,6 @@ jobs:
           WORKING_HOURS_START: 9
           WORKING_HOURS_END: 17
           TIMEZONE: America/Los_Angeles
-          HOME_ZIP: 90045
         run: |
           python scripts/run_daily.py --skip-sync
 

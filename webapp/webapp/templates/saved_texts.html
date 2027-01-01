@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Saved texts ({{ rows|length }})</h2>
+<p><a href="/outreach-sms">Compose a text</a></p>
+{% for row in rows %}
+<article class="review-card">
+  <h3>{{ row.name }}</h3>
+  {% if row.state == 'pending' %}
+  <p><strong>Pending send</strong> · Removed from Review. Send in Messages, then click Mark as texted.</p>
+  {% elif row.state == 'saving' %}
+  <p role="alert">Sheet update not confirmed. Return to Review and save again before sending.</p>
+  {% endif %}
+  <p>{{ row.phone }}</p>
+  <p style="white-space:pre-wrap;max-width:72ch">{{ row.body }}</p>
+  <form method="post" class="sms-output-actions">
+    <input type="hidden" name="source" value="{{ row.source }}">
+    <textarea name="body" hidden>{{ row.body }}</textarea>
+    <a class="btn-primary" href="sms:{{ row.phone }}?{{ {'body':row.body}|urlencode }}" data-number="{{ row.phone }}">Open in Messages</a>
+    <button formaction="/outreach-sms/saved/gmail" {% if row.exported == row.body %}disabled{% endif %}>{{ 'Saved to Gmail Drafts' if row.exported == row.body else 'Save to Gmail Drafts' }}</button>
+    <button formaction="/outreach-sms/saved/texted">Mark as texted</button>
+    {% if row.state in ('pending', 'saving') %}
+    <button formaction="/outreach-sms/saved/return">Return to Review</button>
+    {% endif %}
+  </form>
+  <p role="status"></p>
+</article>
+{% else %}
+<p>Your saved texts will appear here when you choose <strong>Save for later</strong> in the composer.</p>
+{% endfor %}
+<script>
+const savedUrl = new URL(location.href);
+const returned = savedUrl.searchParams.get('return');
+const completedLead = returned || savedUrl.searchParams.get('texted');
+if (completedLead) {
+  savedUrl.searchParams.delete('return');
+  savedUrl.searchParams.delete('texted');
+  history.replaceState(null, '', savedUrl.href);
+  localStorage.setItem(returned ? 'pontora-review-changed' : 'pontora-texted', JSON.stringify([completedLead, Date.now()]));
+}
+document.querySelectorAll('[data-number]').forEach(link => {
+  const body = link.form || link.closest('form');
+  const text = body.elements.body.value;
+  link.href = 'sms:' + link.dataset.number + '?body=' + encodeURIComponent(text);
+  link.addEventListener('click', () => {
+    navigator.clipboard?.writeText(text).then(() => {
+      link.closest('article').querySelector('[role=status]').textContent = 'If Messages opened with an empty draft, press ⌘V.';
+    }).catch(() => {});
+  });
+});
+</script>
+{% endblock %}
