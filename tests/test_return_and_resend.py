@@ -49,8 +49,8 @@ def run(monkeypatch, row, sent, replies):
     ('Closed through January 6, 2027.', '2027-01-07'),
     ('Out of office until December 30.', '2027-01-04'),
     ('We will get back to you shortly.', '2027-01-04'),
-    ('Away for winter break.', ''),
-    ('Closed until January 8. We reopen January 11.', ''),
+    ('Away for winter break.', '2027-01-04'),
+    ('Closed until January 8. We reopen January 11.', '2027-01-04'),
 ])
 def test_auto(monkeypatch, body, expected):
     row = lead()
@@ -149,3 +149,22 @@ def test_away_without_thread_headers(monkeypatch):
     auto.in_reply_to = ''
     run(monkeypatch, row, [], [auto])
     assert row['follow_up_at'] == '2027-01-11'
+
+
+def test_unclear_notice_preserves_confirmed_return():
+    row = lead()
+    row.update(rs.auto_updates(row, reply('Closed until January 8')))
+    row.update(rs.auto_updates(row, reply('Away for winter break', gid='second')))
+    assert row['follow_up_at'] == '2027-01-11'
+    assert rs.state(row)['ids'] == ['auto', 'second']
+
+
+def test_forward_uses_edited_greeting_with_unchanged_link():
+    msg, sm = forward()
+    msg.set_content(msg.get_content().replace('Hi Michelle,', 'Hi Carol,'), subtype='html')
+    row = lead()
+    row.update(status='bounced', owner_name='Michelle')
+    row.update(resend.corrected_send(row, [sm], set(), set(), set()))
+    assert g._forwarded_campaign(msg)['forwarded_lead'] == row['id']
+    details = g.sent_followup_details(msg, row)
+    assert (details.greeting, details.recipient) == ('Hi Carol,', 'director@example.org')

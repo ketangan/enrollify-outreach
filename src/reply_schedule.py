@@ -9,7 +9,6 @@ from scripts.outreach_calendar import closure
 from src.followup_schedule import PACIFIC, due_date
 
 PREFIX = "pontora_auto_reply="
-AWAY = re.compile(r"\b(?:closed|reopen\w*|away|out of (?:the )?office|vacation|holiday break|winter break|returning|back in (?:the )?office)\b", re.I)
 RETURN = re.compile(
     r"\b(?:until|through|re-?open(?:s|ing)?|return(?:s|ing)?|resume(?:s)?|back|available again|end(?:s|ing)?)"
     r"\s+(?:(?:to|in) (?:the )?office )?(?:on |after )?(?:(?:mon|tue|wed|thu|fri|sat|sun)\w*,?\s+)?"
@@ -73,14 +72,13 @@ def auto_updates(lead, reply):
         day = max(day, back + timedelta(days=1))
         while closure(day):
             day += timedelta(days=1)
-    elif AWAY.search(text) or re.search(r"\b(?:return|be back|resume|until)\b", text, re.I):
-        day = None
+    # An unclear notice cannot cancel day seven or a previously confirmed delay.
     data = dict(original=lead["sent_message_id"], ids=prior.get("ids", []) + [reply.gmail_id],
-                due=day.isoformat() if day else "")
+                due=day.isoformat())
     notes = [line for line in lead.get("notes", "").splitlines() if not line.startswith(PREFIX)]
     notes.append(PREFIX + json.dumps(data))
     return dict(notes="\n".join(notes), follow_up_at=data["due"],
-                last_action="auto_reply_scheduled" if day else "auto_reply_date_needs_review")
+                last_action="auto_reply_scheduled")
 
 
 def minimum_met(lead, run_day):
