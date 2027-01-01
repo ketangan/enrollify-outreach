@@ -36,8 +36,12 @@ def test_composer(zip_code, expected, tone):
     for route, field in [('compose','message'), ('email-preview','body')]:
         data = dict(zip_code=zip_code, tone=tone, business_name='Acme', options=['sbmc'])
         body = client.post('/outreach-sms/' + route, data=data).json()[field]
-        assert ('stop by' in body) == expected.visit
-        assert ('video call' in body) != expected.visit
+        if route == 'compose':
+            assert 'link to their website?' in body
+            assert 'stop by' not in body and 'video call' not in body
+        else:
+            assert ('stop by' in body) == expected.visit
+            assert ('video call' in body) != expected.visit
         assert 'South Bay Music Conservatory' in body
         for tier in loc.Tier:
             if tier.value:

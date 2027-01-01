@@ -251,7 +251,9 @@ def compose_message(*, business_name, observation="", contact_name="", business_
         action = "walk you through a short demo"
     else:
         action = ""
-    if action:
+    if sbmc and not email:
+        closing = "Would you like me to send you a link to their website?"
+    elif action:
         closing = (f"Could I stop by for 15 minutes to {action}?" if tier.visit
                    else f"Could I {action} on a quick video call?")
     else:
