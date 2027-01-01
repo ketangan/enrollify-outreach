@@ -7,7 +7,7 @@ def test_complete_default_and_custom():
     assert sms.compose_message(business_name="") == (
         "Hi there! I'm Ketan, and I run a business called Pontora. "
         "I'd love to help you create a website that shows customers what you offer and makes it easy to get in touch. "
-        "I’d be happy to chat over a quick video call.\n\nmypontora.com")
+        "Would you like me to send you a couple of examples of websites we've built?\n\nmypontora.com")
     assert sms.compose_message(business_name="Studio", contact_name="Ana", tone="direct",
                                reason="custom", observation="I liked Studio’s recital.",
                                custom_transition="I can help with the recital page", email=True) == (
@@ -49,6 +49,10 @@ def test_combinations(email, tone, reason):
             assert all(word not in message for word in ("{", "children", "parents", "trial class"))
             assert message.count("South Bay Music Conservatory") == int("sbmc" in options)
             assert message.count("your budget") == int("flexible_scope" in options)
+            if not email:
+                assert "stop by" not in message and "video call" not in message
+                assert message.count("Would you like me to send you") == 1
+                assert ("a couple of examples" in message) == ("sbmc" not in options)
             if "sbmc" in options and "website_examples" in options:
                 expected = "show you their site" if email else "link to their website"
                 assert expected in message and "a couple of examples" not in message
@@ -97,7 +101,8 @@ def test_single_closing(zipcode, options, email):
     assert body.count("?") == 1
     share_site = "sbmc" in options and not email
     assert ("link to their website" in body) == share_site
-    assert body.count("stop by") + body.count("video call") == int(not share_site)
-    assert ("stop by" in body) == (zipcode == "90045" and not share_site)
+    assert ("send you a couple of examples" in body) == (not email and not share_site)
+    assert body.count("stop by") + body.count("video call") == int(email)
+    assert ("stop by" in body) == (zipcode == "90045" and email)
     assert "I'd be happy to share" not in body and "I can also" not in body
     assert body.count("South Bay Music Conservatory") == int("sbmc" in options)

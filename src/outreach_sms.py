@@ -240,25 +240,31 @@ def compose_message(*, business_name, observation="", contact_name="", business_
             capability += f" You could choose which times to make available for {activity}."
         elif enroll:
             capability += " That way, you’d have the details you need when you follow up."
-    # One next step. Work the selected example or demo into the meeting offer.
-    if sbmc:
-        action = "show you their site" if examples else "show you how it works"
-    elif examples:
-        action = "show you a couple of examples"
-    elif reason in ("outdated", "no_website"):
-        action = "share a few design ideas"
-    elif reason in ("booking", "enrollment") or enroll or book:
-        action = "walk you through a short demo"
+    if not email:
+        if sbmc:
+            closing = "Would you like me to send you a link to their website?"
+        elif examples:
+            # The previous experience sentence already identifies the websites.
+            closing = "Would you like me to send you a couple of examples?"
+        else:
+            closing = "Would you like me to send you a couple of examples of websites we've built?"
     else:
-        action = ""
-    if sbmc and not email:
-        closing = "Would you like me to send you a link to their website?"
-    elif action:
-        closing = (f"Could I stop by for 15 minutes to {action}?" if tier.visit
-                   else f"Could I {action} on a quick video call?")
-    else:
-        closing = ("I’d be happy to stop by for 15 minutes." if tier.visit
-                   else "I’d be happy to chat over a quick video call.")
+        if sbmc:
+            action = "show you their site" if examples else "show you how it works"
+        elif examples:
+            action = "show you a couple of examples"
+        elif reason in ("outdated", "no_website"):
+            action = "share a few design ideas"
+        elif reason in ("booking", "enrollment") or enroll or book:
+            action = "walk you through a short demo"
+        else:
+            action = ""
+        if action:
+            closing = (f"Could I stop by for 15 minutes to {action}?" if tier.visit
+                       else f"Could I {action} on a quick video call?")
+        else:
+            closing = ("I’d be happy to stop by for 15 minutes." if tier.visit
+                       else "I’d be happy to chat over a quick video call.")
     sections = [intro, observed, transition, experience,
                 " ".join(filter(None, [capability, budget])), closing]
     body = ("\n\n" if email else " ").join(filter(None, sections))

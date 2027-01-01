@@ -59,7 +59,8 @@ def test_compose_endpoint_accepts_multiple_option_values():
         "options": [outreach_sms.OPTION_WEBSITE_EXAMPLES, outreach_sms.OPTION_FLEXIBLE_SCOPE],
     })
     body = resp.json()
-    assert "show you a couple of examples" in body["message"]
+    assert "built websites" in body["message"]
+    assert "send you a couple of examples?" in body["message"]
     assert "flexible on pricing" in body["message"]
 
 
