@@ -182,7 +182,12 @@ def test_template_verbatim_and_sent_attribution(row, local, templates):
     assert rendered.subject == row["subject"].replace("{{school_name}}", school)
     assert school in rendered.html_body.split("<br><br>")[1]
     assert rendered.html_body.count(school) == 1
+    if method != "follow_up" or local:
+        expected = expected.replace(" · Los Angeles", "")
     assert rendered.html_body == expected
+    assert rendered.html_body.count("in LA") + rendered.html_body.count("Los Angeles") <= 1
+    assert "already running at schools" not in rendered.html_body
+    assert rendered.html_body.count("get started") <= 1
     assert "{{" not in rendered.subject + rendered.html_body
     msg = gmail_client.build_message("test@example.org", rendered.subject, rendered.html_body)
     attribution = dict(template_key=key, lead_id="example", is_local=local)
@@ -330,3 +335,20 @@ def test_location_wording_and_tracking(templates, zipcode, phrase, visit):
         msg = gmail_client.build_message("test@example.org", draft.subject, draft.html_body)
         assert gmail_client._sent_attribution(msg) == dict(
             template_key=draft.template_id, lead_id="tier", is_local=visit)
+
+
+@pytest.mark.parametrize("zipcode", ["90045", "92614", "78701", ""])
+@pytest.mark.parametrize("claim", ["in Southern California", "today"])
+def test_legacy_sheet_music_copy(templates, zipcode, claim):
+    tpl = templates["music__email"]
+    tpl["observation"] = ("Families email {{school_name}} to get started. Seeing how families get started "
+                          "reminded me of a similar project we built for South Bay Music Conservatory.")
+    tpl["body"] = tpl["body"].replace("already works.", f"already works. It's already running at schools {claim}.")
+    assert "already running at schools" in tpl["body"]
+    lead = dict(id="example", name="Birch Music", zip=zipcode, category="music", enrollment_method="email")
+    body = drafter.render_email(lead).html_body
+    assert body.count("get started") == 1
+    assert body.count("South Bay Music Conservatory") == 1
+    assert "already running at schools" not in body
+    assert body.count("in LA") + body.count("Los Angeles") <= 1
+    assert "No call needed" in body and "utm_content=example" in body

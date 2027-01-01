@@ -21,8 +21,8 @@ def test_sms_legacy_observation():
                                tone="casual", reason="broken", options=["sbmc","website_examples"]) == (
         "Hi there! I'm Ketan from Pontora. I came across River Music and noticed your website was unavailable. "
         "I'd be happy to help you get a fresh, modern website up and running again. "
-        "We worked with South Bay Music Conservatory on their website and online enrollment, "
-        "and I'd be happy to share their site as an example. I’d be happy to chat over a quick video call.\n\nmypontora.com")
+        "We helped South Bay Music Conservatory with their website and online enrollment. "
+        "Could I show you their site on a quick video call?\n\nmypontora.com")
 
 
 @pytest.mark.parametrize("text", ["I came across your website earlier and noticed it wasn't loading.",
@@ -50,7 +50,7 @@ def test_combinations(email, tone, reason):
             assert message.count("South Bay Music Conservatory") == int("sbmc" in options)
             assert message.count("your budget") == int("flexible_scope" in options)
             if "sbmc" in options and "website_examples" in options:
-                assert "share their site as an example" in message and "share a few examples" not in message
+                assert "show you their site" in message and "a couple of examples" not in message
             if "enrollment_and_booking" in options or {"booking","enrollment"} <= set(options):
                 normalized = [x for x in options if x not in ("booking","enrollment")] + ["enrollment_and_booking"]
                 assert message == sms.compose_message(**dict(args, options=normalized))
@@ -85,3 +85,16 @@ def test_free_email_complete():
         "professionally designed website with your own domain and no Wix advertisements, without having "
         f"to take on a {sms.config.WIX_ANNUAL_RANGE} annual Wix subscription.\n\n"
         "I’d be happy to chat over a quick video call.\n\nThanks,\nKetan\nmypontora.com")
+
+
+@pytest.mark.parametrize("zipcode", ["90045", "92614", "78701", ""])
+@pytest.mark.parametrize("options", [["sbmc"], ["website_examples"], ["sbmc", "website_examples"], ["enrollment"]])
+@pytest.mark.parametrize("email", [True, False])
+def test_single_closing(zipcode, options, email):
+    body = sms.compose_message(business_name="Oak Music", business_type="music school",
+                               zip_code=zipcode, options=options, email=email, reason="enrollment")
+    assert body.count("?") == 1
+    assert body.count("stop by") + body.count("video call") == 1
+    assert ("stop by" in body) == (zipcode == "90045")
+    assert "I'd be happy to share" not in body and "I can also" not in body
+    assert body.count("South Bay Music Conservatory") == int("sbmc" in options)

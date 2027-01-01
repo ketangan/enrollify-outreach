@@ -385,8 +385,12 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
     # The ID is inserted into a URL query parameter inside an HTML attribute.
     body_ctx["lead_id"] = quote(lead_id, safe="")
     if tpl["observation"].strip():
-        body_ctx["specific_observation"] = _render(tpl["observation"], body_ctx)
-        ctx["specific_observation"] = _render(tpl["observation"], ctx)
+        observation = tpl["observation"].replace(
+            "Seeing how families get started reminded me of a similar project we built for South Bay Music Conservatory.",
+            "That reminded me of the online enrollment system we built for South Bay Music Conservatory.",
+        )
+        body_ctx["specific_observation"] = _render(observation, body_ctx)
+        ctx["specific_observation"] = _render(observation, ctx)
     if follow_up:
         addendum = templates.get(website_mocks.MOCK_TEMPLATE_ID, {}).get("body", "")
         body_ctx["website_mock_addendum"] = website_mocks.render_followup_addendum(lead, addendum)
@@ -394,8 +398,11 @@ def _render_key(lead: dict, key: str, *, follow_up: bool = False) -> RenderedEma
     body_template = tpl["body"]
     if tier is outreach_location.Tier.UNKNOWN:
         body_template = body_template.replace(", {{based_in}}", "").replace(" · Los Angeles", "")
-    if tier in (outreach_location.Tier.UNKNOWN, outreach_location.Tier.REGIONAL):
-        body_template = body_template.replace("schools in Southern California.", "schools today.")
+    # Existing Sheets may still have the older copy. Do not change lead data.
+    body_template = body_template.replace(" It's already running at schools in Southern California.", "")
+    body_template = body_template.replace(" It's already running at schools today.", "")
+    if "{{based_in}}" in body_template or (tier.visit and "{{meet_offer}}" in body_template):
+        body_template = body_template.replace(" · Los Angeles", "")
     if follow_up and lead.get("sent_greeting"):
         body_template = body_template.replace("Hi {{owner_first_name}},", "{{sent_greeting}}", 1)
         body_ctx["sent_greeting"] = html.escape(lead["sent_greeting"])

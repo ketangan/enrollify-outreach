@@ -211,12 +211,10 @@ def compose_message(*, business_name, observation="", contact_name="", business_
         pitch = _wix_pitch(OPTION_WIX_FREE in chosen, email, observed + " " + extra)
         transition = " ".join(filter(None, [extra, pitch]))
     experience = ""
-    if sbmc and examples:
-        experience = "We worked with South Bay Music Conservatory on their website and online enrollment, and I'd be happy to share their site as an example."
-    elif sbmc:
-        experience = "We've done similar work for South Bay Music Conservatory, helping them with both their website and online enrollment."
+    if sbmc:
+        experience = "We helped South Bay Music Conservatory with their website and online enrollment."
     elif examples:
-        experience = f"We've built websites for other {peers} and would be happy to share a few examples."
+        experience = f"We've built websites for other {peers}."
 
     capability = ""
     if both and reason == "booking":
@@ -242,23 +240,23 @@ def compose_message(*, business_name, observation="", contact_name="", business_
             capability += f" You could choose which times to make available for {activity}."
         elif enroll:
             capability += " That way, you’d have the details you need when you follow up."
-    if examples:
-        closing = "Let me know what you think!"
-    elif sbmc:
-        closing = "I'd be happy to share their website if you'd like to take a look."
+    # One next step. Work the selected example or demo into the meeting offer.
+    if sbmc:
+        action = "show you their site" if examples else "show you how it works"
+    elif examples:
+        action = "show you a couple of examples"
     elif reason in ("outdated", "no_website"):
-        closing = "I'd love to share a few design ideas if you're interested."
+        action = "share a few design ideas"
     elif reason in ("booking", "enrollment") or enroll or book:
-        closing = "I'd be happy to put together a small demo based on how your business works."
+        action = "walk you through a short demo"
     else:
-        closing = "Let me know if that's something you'd be interested in exploring!"
-    meeting = ("I’d be happy to stop by for 15 minutes." if tier.visit
-               else "I’d be happy to chat over a quick video call.")
-    if closing.startswith("Let me know"):
-        closing = meeting
+        action = ""
+    if action:
+        closing = (f"Could I stop by for 15 minutes to {action}?" if tier.visit
+                   else f"Could I {action} on a quick video call?")
     else:
-        closing += " " + ("I can also stop by if that's easier." if tier.visit
-                          else "We could also chat over a quick video call.")
+        closing = ("I’d be happy to stop by for 15 minutes." if tier.visit
+                   else "I’d be happy to chat over a quick video call.")
     sections = [intro, observed, transition, experience,
                 " ".join(filter(None, [capability, budget])), closing]
     body = ("\n\n" if email else " ").join(filter(None, sections))

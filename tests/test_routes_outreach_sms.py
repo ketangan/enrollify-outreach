@@ -59,7 +59,7 @@ def test_compose_endpoint_accepts_multiple_option_values():
         "options": [outreach_sms.OPTION_WEBSITE_EXAMPLES, outreach_sms.OPTION_FLEXIBLE_SCOPE],
     })
     body = resp.json()
-    assert "share a few examples" in body["message"]
+    assert "show you a couple of examples" in body["message"]
     assert "flexible on pricing" in body["message"]
 
 
@@ -68,7 +68,7 @@ def test_sms_limit_and_unrestricted_email():
     assert client.post("/outreach-sms/compose", data=data).status_code == 422
     email = client.post("/outreach-sms/email-preview", data=data).json()["body"]
     assert "South Bay Music Conservatory" in email and "fits your budget" in email
-    assert "share their site as an example" in email
+    assert "show you their site" in email
     assert "sign-ups and booking" in email
     assert email.endswith("Thanks,\nKetan\nmypontora.com")
 
